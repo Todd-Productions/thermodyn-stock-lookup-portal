@@ -60,7 +60,7 @@ export default function AdminLoginPage() {
         </button>
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </form>
-      <Link href="/" className="mt-6 text-center text-sm text-primary">
+      <Link href="/" className="mt-6 text-center text-sm text-primary hover:underline">
         Back to access code login
       </Link>
     </main>

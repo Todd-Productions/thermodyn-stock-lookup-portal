@@ -99,7 +99,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
           </button>
           {error && <p className="text-center text-sm text-danger">{error}</p>}
         </form>
-        <Link href="/admin/login" className="mt-6 text-center text-sm text-primary">
+        <Link href="/admin/login" className="mt-6 text-center text-sm text-primary hover:underline">
           Admin login
         </Link>
       </main>
@@ -108,8 +108,13 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
 
   return (
     <AccessContextProvider value={{ adminEmail: isAdminSession ? adminEmail : null }}>
-      <div className="flex justify-end border-b border-line px-4 py-2 sm:px-6">
-        <button type="button" onClick={handleSignOut} className="text-sm text-primary">
+      <div className="flex h-11 items-center justify-end gap-4 border-b border-line px-4 sm:px-6">
+        {isAdminSession && (
+          <Link href="/admin" className="text-sm text-primary hover:underline">
+            Admin
+          </Link>
+        )}
+        <button type="button" onClick={handleSignOut} className="text-sm text-primary hover:underline">
           Sign out
         </button>
       </div>
