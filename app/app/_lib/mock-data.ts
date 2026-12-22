@@ -3,7 +3,6 @@ import { StockItem } from "./types";
 export const SHOP = {
   name: "Thermodyn Corporation",
   tagline: "Search our rubber sheet, roll and gasket stock.",
-  email: "jeffmac@thermodyn.com",
   phone: "",
   asOf: "2026-10-31",
 };

@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { checkAdminSession, signOutAdmin } from "@/app/admin/actions";
 import { validateCode } from "@/app/access/actions";
+import { AccessContextProvider } from "../_lib/access-context";
 
 const STORAGE_KEY = "sc-access-code";
 
@@ -9,25 +12,35 @@ type Status = "checking" | "locked" | "unlocked";
 
 export function AccessGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("checking");
+  const [isAdminSession, setIsAdminSession] = useState(false);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setStatus("locked");
-      return;
-    }
-    validateCode(saved).then((res) => {
+    (async () => {
+      const adminStatus = await checkAdminSession();
+      if (adminStatus.isAdmin) {
+        setIsAdminSession(true);
+        setAdminEmail(adminStatus.email ?? null);
+        setStatus("unlocked");
+        return;
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        setStatus("locked");
+        return;
+      }
+      const res = await validateCode(saved);
       if (res.ok) {
         setStatus("unlocked");
       } else {
         localStorage.removeItem(STORAGE_KEY);
         setStatus("locked");
       }
-    });
+    })();
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -44,7 +57,11 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     }
   }
 
-  function handleSignOut() {
+  async function handleSignOut() {
+    if (isAdminSession) {
+      await signOutAdmin();
+      return;
+    }
     localStorage.removeItem(STORAGE_KEY);
     setCode("");
     setStatus("locked");
@@ -61,8 +78,8 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   if (status === "locked") {
     return (
       <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-        <h1 className="font-serif text-2xl font-semibold">Thermodyn Corporation</h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <h1 className="text-center font-serif text-2xl font-semibold">Thermodyn Corporation</h1>
+        <p className="mt-1.5 text-center text-sm text-muted">
           Enter the code you were given to see current stock.
         </p>
         <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
@@ -80,20 +97,23 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
           >
             {submitting ? "Checking…" : "Unlock"}
           </button>
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && <p className="text-center text-sm text-danger">{error}</p>}
         </form>
+        <Link href="/admin/login" className="mt-6 text-center text-sm text-primary">
+          Admin login
+        </Link>
       </main>
     );
   }
 
   return (
-    <>
+    <AccessContextProvider value={{ adminEmail: isAdminSession ? adminEmail : null }}>
       <div className="flex justify-end border-b border-line px-4 py-2 sm:px-6">
         <button type="button" onClick={handleSignOut} className="text-sm text-primary">
           Sign out
         </button>
       </div>
       {children}
-    </>
+    </AccessContextProvider>
   );
 }
