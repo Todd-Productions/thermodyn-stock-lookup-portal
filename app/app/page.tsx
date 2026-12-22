@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AccessGate } from "./_components/access-gate";
 import { MaterialChips } from "./_components/material-chips";
 import { StockFilters } from "./_components/stock-filters";
+import { StockFooter } from "./_components/stock-footer";
 import { StockHeader } from "./_components/stock-header";
 import { StockTable } from "./_components/stock-table";
 import { useAccessContext } from "./_lib/access-context";
@@ -126,6 +127,7 @@ function StockPage() {
         </p>
         <StockTable items={filteredItems} />
       </main>
+      <StockFooter />
     </div>
   );
 }

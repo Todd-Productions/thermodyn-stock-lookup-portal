@@ -1,9 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { tokens, tokenUsageLog } from "@/db/schema";
+import { notifications, tokens, tokenUsageLog } from "@/db/schema";
+import { sendAlertEmail } from "@/lib/email";
 
 export interface ValidateCodeResult {
   ok: boolean;
@@ -11,13 +12,48 @@ export interface ValidateCodeResult {
   name?: string;
 }
 
-async function logUsage(tokenId: string, success: boolean) {
+async function flagNewLocation(
+  tokenId: string,
+  tokenName: string,
+  ip: string,
+  city: string | null,
+  region: string | null,
+  country: string | null
+) {
+  const priorIps = await db
+    .selectDistinct({ ip: tokenUsageLog.ip })
+    .from(tokenUsageLog)
+    .where(and(eq(tokenUsageLog.tokenId, tokenId), eq(tokenUsageLog.success, true)));
+
+  const knownIps = new Set(priorIps.map((r) => r.ip).filter((v): v is string => Boolean(v)));
+  if (knownIps.size === 0 || knownIps.has(ip)) {
+    return;
+  }
+
+  const location = [city, region, country].filter(Boolean).join(", ");
+  const message = `"${tokenName}" was used from a new location${location ? ` (${location})` : ""} — ${ip}.`;
+
+  await db.insert(notifications).values({
+    type: "multi_ip",
+    message,
+    tokenId,
+  });
+
+  await sendAlertEmail("Access code used from a new location", message);
+}
+
+async function logUsage(tokenId: string, tokenName: string, success: boolean) {
   const h = await headers();
   const forwardedFor = h.get("x-forwarded-for");
   const ip = forwardedFor?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
   const country = h.get("x-vercel-ip-country");
   const region = h.get("x-vercel-ip-country-region");
-  const city = h.get("x-vercel-ip-city");
+  const cityRaw = h.get("x-vercel-ip-city");
+  const city = cityRaw ? decodeURIComponent(cityRaw) : null;
+
+  if (success && ip) {
+    await flagNewLocation(tokenId, tokenName, ip, city, region, country);
+  }
 
   await db.insert(tokenUsageLog).values({
     tokenId,
@@ -25,7 +61,7 @@ async function logUsage(tokenId: string, success: boolean) {
     ip,
     country,
     region,
-    city: city ? decodeURIComponent(city) : null,
+    city,
     userAgent: h.get("user-agent"),
   });
 }
@@ -42,14 +78,14 @@ export async function validateCode(rawCode: string): Promise<ValidateCodeResult>
     return { ok: false, reason: "That code isn't recognized." };
   }
   if (token.revokedAt) {
-    await logUsage(token.id, false);
+    await logUsage(token.id, token.name, false);
     return { ok: false, reason: "This code has been revoked." };
   }
   if (token.expiresAt.getTime() < Date.now()) {
-    await logUsage(token.id, false);
+    await logUsage(token.id, token.name, false);
     return { ok: false, reason: "This code has expired." };
   }
 
-  await logUsage(token.id, true);
+  await logUsage(token.id, token.name, true);
   return { ok: true, name: token.name };
 }

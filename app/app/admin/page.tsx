@@ -1,11 +1,12 @@
-import { countDistinct, desc, eq, max } from "drizzle-orm";
+import { countDistinct, desc, eq, isNull, max } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { tokens, tokenUsageLog } from "@/db/schema";
+import { notifications, tokens, tokenUsageLog } from "@/db/schema";
 import { getSession } from "@/lib/session";
 import { signOutAdmin } from "./actions";
 import { CopyableCode } from "./_components/copyable-code";
+import { markNotificationRead } from "./notification-actions";
 import { createToken, revokeToken } from "./token-actions";
 
 export default async function AdminPage() {
@@ -26,6 +27,12 @@ export default async function AdminPage() {
     .where(eq(tokenUsageLog.success, true))
     .groupBy(tokenUsageLog.tokenId);
   const usageByToken = new Map(usageStats.map((u) => [u.tokenId, u]));
+
+  const unreadNotifications = await db
+    .select()
+    .from(notifications)
+    .where(isNull(notifications.readAt))
+    .orderBy(desc(notifications.createdAt));
 
   // Server Component: runs once per request, not subject to client re-render purity concerns.
   // eslint-disable-next-line react-hooks/purity
@@ -50,6 +57,32 @@ export default async function AdminPage() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
+        <section>
+          <h2 className="font-serif text-lg font-semibold">Notifications</h2>
+          {unreadNotifications.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">No new notifications.</p>
+          ) : (
+            <ul className="mt-4 grid gap-3">
+              {unreadNotifications.map((n) => (
+                <li
+                  key={n.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3"
+                >
+                  <div>
+                    <p className="text-sm text-foreground">{n.message}</p>
+                    <p className="mt-0.5 text-xs text-muted">{n.createdAt.toLocaleString()}</p>
+                  </div>
+                  <form action={markNotificationRead.bind(null, n.id)}>
+                    <button type="submit" className="cursor-pointer text-sm text-primary hover:underline">
+                      Dismiss
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className="mt-8">
           <h2 className="font-serif text-lg font-semibold">Create access code</h2>
           <form action={createToken} className="mt-4 flex flex-wrap items-end gap-5">
@@ -143,7 +176,7 @@ export default async function AdminPage() {
                       <td className="border-b border-line px-4 py-3 text-right">
                         {!t.revokedAt && (
                           <form action={revokeToken.bind(null, t.id)}>
-                            <button type="submit" className="text-sm text-danger hover:underline">
+                            <button type="submit" className="cursor-pointer text-sm text-danger hover:underline">
                               Revoke
                             </button>
                           </form>

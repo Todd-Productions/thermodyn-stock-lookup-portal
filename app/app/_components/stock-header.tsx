@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 interface StockHeaderProps {
   name: string;
   tagline: string;
@@ -13,18 +15,23 @@ export function StockHeader({ name, tagline, asOf, email, phone }: StockHeaderPr
   const contact = [phone, email].filter(Boolean).join(" · ");
 
   return (
-    <header className="border-b border-line">
+    <header className="border-b border-line bg-primary">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div>
-            <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-4xl">
-              {name}
-            </h1>
-            <p className="mt-1.5 text-muted">{tagline}</p>
+            <Image
+              src="/Thermodyn_logo_White_main.png"
+              alt={name}
+              width={269}
+              height={68}
+              className="h-auto max-h-[68px] w-auto"
+              priority
+            />
+            <p className="mt-2.5 text-sm text-primary-foreground/90">{tagline}</p>
           </div>
-          <div className="text-sm text-muted">
+          <div className="text-sm text-primary-foreground/80">
             <p className="whitespace-nowrap">
-              Stock as of <b className="text-foreground">{formatted}</b>
+              Stock as of <b className="text-primary-foreground">{formatted}</b>
             </p>
             {contact && <p className="mt-1.5">{contact}</p>}
           </div>
