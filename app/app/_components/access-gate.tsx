@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { validateCode } from "@/app/access/actions";
+
+const STORAGE_KEY = "sc-access-code";
+
+type Status = "checking" | "locked" | "unlocked";
+
+export function AccessGate({ children }: { children: React.ReactNode }) {
+  const [status, setStatus] = useState<Status>("checking");
+  const [code, setCode] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStatus("locked");
+      return;
+    }
+    validateCode(saved).then((res) => {
+      if (res.ok) {
+        setStatus("unlocked");
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+        setStatus("locked");
+      }
+    });
+  }, []);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError("");
+    const res = await validateCode(code);
+    setSubmitting(false);
+    if (res.ok) {
+      localStorage.setItem(STORAGE_KEY, code.trim());
+      setStatus("unlocked");
+    } else {
+      setError(res.reason ?? "That code isn't valid.");
+    }
+  }
+
+  function handleSignOut() {
+    localStorage.removeItem(STORAGE_KEY);
+    setCode("");
+    setStatus("locked");
+  }
+
+  if (status === "checking") {
+    return (
+      <main className="flex min-h-screen items-center justify-center text-sm text-muted">
+        Checking access…
+      </main>
+    );
+  }
+
+  if (status === "locked") {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
+        <h1 className="font-serif text-2xl font-semibold">Thermodyn Corporation</h1>
+        <p className="mt-1.5 text-sm text-muted">
+          Enter the code you were given to see current stock.
+        </p>
+        <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Access code"
+            autoFocus
+            className="min-h-11 rounded-lg border border-line bg-background px-3 text-base text-foreground"
+          />
+          <button
+            type="submit"
+            disabled={submitting || !code.trim()}
+            className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-45"
+          >
+            {submitting ? "Checking…" : "Unlock"}
+          </button>
+          {error && <p className="text-sm text-danger">{error}</p>}
+        </form>
+      </main>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex justify-end border-b border-line px-4 py-2 sm:px-6">
+        <button type="button" onClick={handleSignOut} className="text-sm text-primary">
+          Sign out
+        </button>
+      </div>
+      {children}
+    </>
+  );
+}
