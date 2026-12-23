@@ -29,19 +29,35 @@ async function requireAdmin() {
 export async function createToken(formData: FormData) {
   const session = await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
-  const days = Number(formData.get("days") ?? 7);
+  const daysRaw = String(formData.get("days") ?? "7");
+  const customCode = String(formData.get("code") ?? "")
+    .trim()
+    .toUpperCase();
 
-  if (!name || !Number.isFinite(days) || days <= 0) {
+  if (!name) {
     return;
   }
 
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-  await db.insert(tokens).values({
-    name,
-    code: generateCode(),
-    expiresAt,
-    createdBy: session.adminId,
-  });
+  let expiresAt: Date | null;
+  if (daysRaw === "never") {
+    expiresAt = null;
+  } else {
+    const days = Number(daysRaw);
+    if (!Number.isFinite(days) || days <= 0) {
+      return;
+    }
+    expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  }
+
+  await db
+    .insert(tokens)
+    .values({
+      name,
+      code: customCode || generateCode(),
+      expiresAt,
+      createdBy: session.adminId,
+    })
+    .onConflictDoNothing({ target: tokens.code });
 
   revalidatePath("/admin");
 }

@@ -11,7 +11,7 @@ export const tokens = pgTable("tokens", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   code: text("code").notNull().unique(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
   createdBy: uuid("created_by").references(() => admins.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -36,6 +36,9 @@ export const notifications = pgTable("notifications", {
   type: text("type").notNull(),
   message: text("message").notNull(),
   tokenId: uuid("token_id").references(() => tokens.id, { onDelete: "cascade" }),
+  newIp: text("new_ip"),
+  previousIp: text("previous_ip"),
+  location: text("location"),
   readAt: timestamp("read_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

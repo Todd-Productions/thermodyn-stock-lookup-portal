@@ -1,5 +1,5 @@
 {
-  "id": "d34d8f0c-27fb-458a-859a-fad37e3ce64f",
+  "id": "d66b69c2-a2f3-44d3-89ba-41a8838cd918",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -77,6 +77,24 @@
         "token_id": {
           "name": "token_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_ip": {
+          "name": "new_ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "previous_ip": {
+          "name": "previous_ip",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -226,7 +244,7 @@
           "name": "expires_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "revoked_at": {
           "name": "revoked_at",

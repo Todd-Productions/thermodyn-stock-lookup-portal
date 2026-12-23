@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import { AccessGate } from "./_components/access-gate";
 import { MaterialChips } from "./_components/material-chips";
+import { SiteHeader } from "./_components/site-header";
 import { StockFilters } from "./_components/stock-filters";
 import { StockFooter } from "./_components/stock-footer";
-import { StockHeader } from "./_components/stock-header";
+import { StockSkeleton } from "./_components/stock-skeleton";
 import { StockTable } from "./_components/stock-table";
 import { useAccessContext } from "./_lib/access-context";
 import { MATERIALS_ORDER, MOCK_ITEMS, SHOP } from "./_lib/mock-data";
@@ -21,7 +22,7 @@ export default function Home() {
 }
 
 function StockPage() {
-  const { adminEmail } = useAccessContext();
+  const { adminEmail, unreadCount, signOut, loading } = useAccessContext();
   const [search, setSearch] = useState("");
   const [material, setMaterial] = useState("");
   const [thickness, setThickness] = useState("");
@@ -89,43 +90,59 @@ function StockPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subset, search, thickness, width, durometer, location]);
 
+  const asOfFormatted = new Date(`${SHOP.asOf}T12:00:00`).toLocaleDateString(undefined, {
+    dateStyle: "medium",
+  });
+
   return (
     <div>
-      <StockHeader
-        name={SHOP.name}
+      <SiteHeader
         tagline={SHOP.tagline}
-        asOf={SHOP.asOf}
-        email={adminEmail ?? ""}
-        phone={SHOP.phone}
+        adminEmail={adminEmail}
+        unreadCount={unreadCount}
+        notificationsHref="/admin?tab=notifications"
+        onSignOut={signOut}
+        switchPageHref={adminEmail ? "/admin" : undefined}
+        switchPageLabel="Admin Dashboard"
       />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
-        <MaterialChips
-          materials={materialsWithCounts}
-          active={material}
-          onSelect={setMaterial}
-          totalCount={pool.length}
-        />
-        <StockFilters
-          search={search}
-          onSearchChange={setSearch}
-          thickness={thickness}
-          onThicknessChange={setThickness}
-          thicknessOptions={thicknessOptions}
-          width={width}
-          onWidthChange={setWidth}
-          widthOptions={widthOptions}
-          durometer={durometer}
-          onDurometerChange={setDurometer}
-          durometerOptions={durometerOptions}
-          location={location}
-          onLocationChange={setLocation}
-          inStockOnly={inStockOnly}
-          onInStockOnlyChange={setInStockOnly}
-        />
-        <p className="mb-1.5 text-sm text-muted">
-          {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
-        </p>
-        <StockTable items={filteredItems} />
+        {loading ? (
+          <StockSkeleton />
+        ) : (
+          <>
+            <p className="mb-4 text-sm text-muted">
+              Stock as of <b className="text-foreground">{asOfFormatted}</b>
+              {SHOP.phone && ` · ${SHOP.phone}`}
+            </p>
+            <MaterialChips
+              materials={materialsWithCounts}
+              active={material}
+              onSelect={setMaterial}
+              totalCount={pool.length}
+            />
+            <StockFilters
+              search={search}
+              onSearchChange={setSearch}
+              thickness={thickness}
+              onThicknessChange={setThickness}
+              thicknessOptions={thicknessOptions}
+              width={width}
+              onWidthChange={setWidth}
+              widthOptions={widthOptions}
+              durometer={durometer}
+              onDurometerChange={setDurometer}
+              durometerOptions={durometerOptions}
+              location={location}
+              onLocationChange={setLocation}
+              inStockOnly={inStockOnly}
+              onInStockOnlyChange={setInStockOnly}
+            />
+            <p className="mb-1.5 text-sm text-muted">
+              {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
+            </p>
+            <StockTable items={filteredItems} />
+          </>
+        )}
       </main>
       <StockFooter />
     </div>

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import { notifications, tokens, tokenUsageLog } from "@/db/schema";
@@ -20,23 +20,34 @@ async function flagNewLocation(
   region: string | null,
   country: string | null
 ) {
-  const priorIps = await db
+  const priorLogs = await db
+    .select({ ip: tokenUsageLog.ip })
+    .from(tokenUsageLog)
+    .where(and(eq(tokenUsageLog.tokenId, tokenId), eq(tokenUsageLog.success, true)))
+    .orderBy(desc(tokenUsageLog.createdAt))
+    .limit(1);
+
+  const knownIps = await db
     .selectDistinct({ ip: tokenUsageLog.ip })
     .from(tokenUsageLog)
     .where(and(eq(tokenUsageLog.tokenId, tokenId), eq(tokenUsageLog.success, true)));
 
-  const knownIps = new Set(priorIps.map((r) => r.ip).filter((v): v is string => Boolean(v)));
-  if (knownIps.size === 0 || knownIps.has(ip)) {
+  const seenIps = new Set(knownIps.map((r) => r.ip).filter((v): v is string => Boolean(v)));
+  if (seenIps.size === 0 || seenIps.has(ip)) {
     return;
   }
 
-  const location = [city, region, country].filter(Boolean).join(", ");
+  const previousIp = priorLogs[0]?.ip ?? null;
+  const location = [city, region, country].filter(Boolean).join(", ") || null;
   const message = `"${tokenName}" was used from a new location${location ? ` (${location})` : ""} — ${ip}.`;
 
   await db.insert(notifications).values({
     type: "multi_ip",
     message,
     tokenId,
+    newIp: ip,
+    previousIp,
+    location,
   });
 
   await sendAlertEmail("Access code used from a new location", message);
@@ -81,7 +92,7 @@ export async function validateCode(rawCode: string): Promise<ValidateCodeResult>
     await logUsage(token.id, token.name, false);
     return { ok: false, reason: "This code has been revoked." };
   }
-  if (token.expiresAt.getTime() < Date.now()) {
+  if (token.expiresAt && token.expiresAt.getTime() < Date.now()) {
     await logUsage(token.id, token.name, false);
     return { ok: false, reason: "This code has expired." };
   }

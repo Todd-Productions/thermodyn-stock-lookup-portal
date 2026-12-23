@@ -33,7 +33,7 @@ async function main() {
   } else {
     console.log(`Seeded ${inserted.length} token(s):`);
     for (const t of inserted) {
-      console.log(`  ${t.code}  —  ${t.name}  (expires ${t.expiresAt.toISOString()})`);
+      console.log(`  ${t.code}  —  ${t.name}  (expires ${t.expiresAt ? t.expiresAt.toISOString() : "never"})`);
     }
   }
 }

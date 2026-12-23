@@ -11,6 +11,9 @@ CREATE TABLE "notifications" (
 	"type" text NOT NULL,
 	"message" text NOT NULL,
 	"token_id" uuid,
+	"new_ip" text,
+	"previous_ip" text,
+	"location" text,
 	"read_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -31,7 +34,7 @@ CREATE TABLE "tokens" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
 	"code" text NOT NULL,
-	"expires_at" timestamp with time zone NOT NULL,
+	"expires_at" timestamp with time zone,
 	"revoked_at" timestamp with time zone,
 	"created_by" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

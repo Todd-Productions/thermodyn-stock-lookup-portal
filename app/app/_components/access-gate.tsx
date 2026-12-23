@@ -14,6 +14,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("checking");
   const [isAdminSession, setIsAdminSession] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -24,6 +25,7 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
       if (adminStatus.isAdmin) {
         setIsAdminSession(true);
         setAdminEmail(adminStatus.email ?? null);
+        setUnreadCount(adminStatus.unreadCount ?? 0);
         setStatus("unlocked");
         return;
       }
@@ -67,14 +69,6 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     setStatus("locked");
   }
 
-  if (status === "checking") {
-    return (
-      <main className="flex min-h-screen items-center justify-center text-sm text-muted">
-        Checking access…
-      </main>
-    );
-  }
-
   if (status === "locked") {
     return (
       <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
@@ -107,17 +101,14 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AccessContextProvider value={{ adminEmail: isAdminSession ? adminEmail : null }}>
-      <div className="flex h-11 items-center justify-end gap-4 border-b border-line px-4 sm:px-6">
-        {isAdminSession && (
-          <Link href="/admin" className="text-sm text-primary hover:underline">
-            Admin
-          </Link>
-        )}
-        <button type="button" onClick={handleSignOut} className="text-sm text-primary hover:underline">
-          Sign out
-        </button>
-      </div>
+    <AccessContextProvider
+      value={{
+        loading: status === "checking",
+        adminEmail: isAdminSession ? adminEmail : null,
+        unreadCount: isAdminSession ? unreadCount : 0,
+        signOut: handleSignOut,
+      }}
+    >
       {children}
     </AccessContextProvider>
   );
