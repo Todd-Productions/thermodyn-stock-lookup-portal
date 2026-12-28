@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { Map as MapLibreMap, Marker } from "maplibre-gl";
+import type { Map as MapLibreMap, Marker, Popup } from "maplibre-gl";
 import { useEffect, useRef } from "react";
 
 export interface MapPoint {
@@ -28,6 +28,7 @@ export function UsageMap({ points }: { points: MapPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<{ map: MapLibreMap; gl: MapLibreModule } | null>(null);
   const markersRef = useRef<Marker[]>([]);
+  const popupsRef = useRef<Popup[]>([]);
   const readyRef = useRef<Promise<void> | null>(null);
 
   // Load the library + create the map once.
@@ -67,19 +68,28 @@ export function UsageMap({ points }: { points: MapPoint[] }) {
       const { map, gl } = stateRef.current;
 
       markersRef.current.forEach((marker) => marker.remove());
-      markersRef.current = points.map((p) =>
-        new gl.Marker({ color: "#0f4c8c" })
-          .setLngLat([p.lng, p.lat])
-          .setPopup(new gl.Popup({ offset: 16 }).setText(p.label))
-          .addTo(map)
-      );
+      popupsRef.current.forEach((popup) => popup.remove());
+
+      const newMarkers: Marker[] = [];
+      const newPopups: Popup[] = [];
+      points.forEach((p) => {
+        const popup = new gl.Popup({ offset: 16, closeButton: false, closeOnClick: false }).setText(p.label);
+        const marker = new gl.Marker({ color: "#0f4c8c" }).setLngLat([p.lng, p.lat]).addTo(map);
+        const el = marker.getElement();
+        el.addEventListener("mouseenter", () => popup.setLngLat([p.lng, p.lat]).addTo(map));
+        el.addEventListener("mouseleave", () => popup.remove());
+        newMarkers.push(marker);
+        newPopups.push(popup);
+      });
+      markersRef.current = newMarkers;
+      popupsRef.current = newPopups;
 
       if (points.length > 1) {
         const bounds = new gl.LngLatBounds();
         points.forEach((p) => bounds.extend([p.lng, p.lat]));
-        map.fitBounds(bounds, { padding: 48, maxZoom: 10, duration: 0 });
+        map.fitBounds(bounds, { padding: 48, maxZoom: 13, duration: 0 });
       } else if (points.length === 1) {
-        map.jumpTo({ center: [points[0].lng, points[0].lat], zoom: 6 });
+        map.jumpTo({ center: [points[0].lng, points[0].lat], zoom: 8 });
       }
     });
     return () => {
