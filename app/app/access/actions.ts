@@ -1,9 +1,8 @@
 "use server";
 
-import { and, desc, eq } from "drizzle-orm";
+import { ObjectId } from "mongodb";
 import { headers } from "next/headers";
-import { db } from "@/db";
-import { notifications, tokens, tokenUsageLog } from "@/db/schema";
+import { getCollections } from "@/db";
 import { sendAlertEmail } from "@/lib/email";
 
 export interface ValidateCodeResult {
@@ -13,47 +12,47 @@ export interface ValidateCodeResult {
 }
 
 async function flagNewLocation(
-  tokenId: string,
+  tokenId: ObjectId,
   tokenName: string,
   ip: string,
   city: string | null,
   region: string | null,
   country: string | null
 ) {
-  const priorLogs = await db
-    .select({ ip: tokenUsageLog.ip })
-    .from(tokenUsageLog)
-    .where(and(eq(tokenUsageLog.tokenId, tokenId), eq(tokenUsageLog.success, true)))
-    .orderBy(desc(tokenUsageLog.createdAt))
-    .limit(1);
+  const { tokenUsageLog, notifications } = await getCollections();
 
-  const knownIps = await db
-    .selectDistinct({ ip: tokenUsageLog.ip })
-    .from(tokenUsageLog)
-    .where(and(eq(tokenUsageLog.tokenId, tokenId), eq(tokenUsageLog.success, true)));
+  const mostRecentPrior = await tokenUsageLog
+    .find({ tokenId, success: true })
+    .sort({ createdAt: -1 })
+    .limit(1)
+    .toArray();
 
-  const seenIps = new Set(knownIps.map((r) => r.ip).filter((v): v is string => Boolean(v)));
+  const knownIps = await tokenUsageLog.distinct("ip", { tokenId, success: true });
+  const seenIps = new Set(knownIps.filter((v): v is string => Boolean(v)));
   if (seenIps.size === 0 || seenIps.has(ip)) {
     return;
   }
 
-  const previousIp = priorLogs[0]?.ip ?? null;
+  const previousIp = mostRecentPrior[0]?.ip ?? null;
   const location = [city, region, country].filter(Boolean).join(", ") || null;
   const message = `"${tokenName}" was used from a new location${location ? ` (${location})` : ""} — ${ip}.`;
 
-  await db.insert(notifications).values({
+  await notifications.insertOne({
+    _id: new ObjectId(),
     type: "multi_ip",
     message,
     tokenId,
     newIp: ip,
     previousIp,
     location,
+    readAt: null,
+    createdAt: new Date(),
   });
 
   await sendAlertEmail("Access code used from a new location", message);
 }
 
-async function logUsage(tokenId: string, tokenName: string, success: boolean) {
+async function logUsage(tokenId: ObjectId, tokenName: string, success: boolean) {
   const h = await headers();
   const forwardedFor = h.get("x-forwarded-for");
   const ip = forwardedFor?.split(",")[0]?.trim() || h.get("x-real-ip") || null;
@@ -66,7 +65,9 @@ async function logUsage(tokenId: string, tokenName: string, success: boolean) {
     await flagNewLocation(tokenId, tokenName, ip, city, region, country);
   }
 
-  await db.insert(tokenUsageLog).values({
+  const { tokenUsageLog } = await getCollections();
+  await tokenUsageLog.insertOne({
+    _id: new ObjectId(),
     tokenId,
     success,
     ip,
@@ -74,6 +75,7 @@ async function logUsage(tokenId: string, tokenName: string, success: boolean) {
     region,
     city,
     userAgent: h.get("user-agent"),
+    createdAt: new Date(),
   });
 }
 
@@ -83,20 +85,21 @@ export async function validateCode(rawCode: string): Promise<ValidateCodeResult>
     return { ok: false, reason: "Enter a code." };
   }
 
-  const [token] = await db.select().from(tokens).where(eq(tokens.code, code)).limit(1);
+  const { tokens } = await getCollections();
+  const token = await tokens.findOne({ code });
 
   if (!token) {
     return { ok: false, reason: "That code isn't recognized." };
   }
   if (token.revokedAt) {
-    await logUsage(token.id, token.name, false);
+    await logUsage(token._id, token.name, false);
     return { ok: false, reason: "This code has been revoked." };
   }
   if (token.expiresAt && token.expiresAt.getTime() < Date.now()) {
-    await logUsage(token.id, token.name, false);
+    await logUsage(token._id, token.name, false);
     return { ok: false, reason: "This code has expired." };
   }
 
-  await logUsage(token.id, token.name, true);
+  await logUsage(token._id, token.name, true);
   return { ok: true, name: token.name };
 }

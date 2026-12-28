@@ -1,11 +1,29 @@
-import { countDistinct, desc, eq, isNull, max } from "drizzle-orm";
+import { ObjectId } from "mongodb";
 import { redirect } from "next/navigation";
-import { db } from "@/db";
-import { notifications, tokens, tokenUsageLog } from "@/db/schema";
+import { getCollections } from "@/db";
+import { COLLECTIONS, Token } from "@/db/schema";
 import { getSession } from "@/lib/session";
 import { SiteHeader } from "../_components/site-header";
 import { signOutAdmin } from "./actions";
 import { AdminDashboard } from "./_components/admin-dashboard";
+
+interface UsageStat {
+  _id: ObjectId;
+  distinctIps: (string | null)[];
+  lastUsedAt: Date;
+}
+
+interface NotificationWithToken {
+  _id: ObjectId;
+  type: string;
+  message: string;
+  newIp: string | null;
+  previousIp: string | null;
+  location: string | null;
+  createdAt: Date;
+  tokenId: ObjectId | null;
+  token: Pick<Token, "name" | "code" | "revokedAt"> | null;
+}
 
 export default async function AdminPage(props: PageProps<"/admin">) {
   const session = await getSession();
@@ -17,49 +35,52 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const { tab } = await props.searchParams;
   const initialTab = tab === "notifications" ? "notifications" : "codes";
 
-  const allTokens = await db.select().from(tokens).orderBy(desc(tokens.createdAt));
-  const usageStats = await db
-    .select({
-      tokenId: tokenUsageLog.tokenId,
-      distinctIps: countDistinct(tokenUsageLog.ip),
-      lastUsedAt: max(tokenUsageLog.createdAt),
-    })
-    .from(tokenUsageLog)
-    .where(eq(tokenUsageLog.success, true))
-    .groupBy(tokenUsageLog.tokenId);
-  const usageByToken = new Map(usageStats.map((u) => [u.tokenId, u]));
+  const { tokens, tokenUsageLog, notifications } = await getCollections();
+
+  const allTokens = await tokens.find({}).sort({ createdAt: -1 }).toArray();
+  const usageStats = await tokenUsageLog
+    .aggregate<UsageStat>([
+      { $match: { success: true } },
+      { $group: { _id: "$tokenId", distinctIps: { $addToSet: "$ip" }, lastUsedAt: { $max: "$createdAt" } } },
+    ])
+    .toArray();
+  const usageByToken = new Map(usageStats.map((u) => [u._id.toHexString(), u]));
 
   const tokenRows = allTokens.map((t) => {
-    const usage = usageByToken.get(t.id);
+    const usage = usageByToken.get(t._id.toHexString());
     return {
-      id: t.id,
+      id: t._id.toHexString(),
       name: t.name,
       code: t.code,
       expiresAt: t.expiresAt,
       revokedAt: t.revokedAt,
-      distinctIps: usage?.distinctIps ?? 0,
-      lastUsedAt: usage?.lastUsedAt ? new Date(usage.lastUsedAt) : null,
+      distinctIps: usage ? usage.distinctIps.filter(Boolean).length : 0,
+      lastUsedAt: usage?.lastUsedAt ?? null,
     };
   });
 
-  const needsReview = await db
-    .select({
-      id: notifications.id,
-      type: notifications.type,
-      message: notifications.message,
-      newIp: notifications.newIp,
-      previousIp: notifications.previousIp,
-      location: notifications.location,
-      createdAt: notifications.createdAt,
-      tokenId: notifications.tokenId,
-      tokenName: tokens.name,
-      tokenCode: tokens.code,
-      tokenRevokedAt: tokens.revokedAt,
-    })
-    .from(notifications)
-    .leftJoin(tokens, eq(notifications.tokenId, tokens.id))
-    .where(isNull(notifications.readAt))
-    .orderBy(desc(notifications.createdAt));
+  const needsReviewDocs = await notifications
+    .aggregate<NotificationWithToken>([
+      { $match: { readAt: null } },
+      { $sort: { createdAt: -1 } },
+      { $lookup: { from: COLLECTIONS.tokens, localField: "tokenId", foreignField: "_id", as: "token" } },
+      { $unwind: { path: "$token", preserveNullAndEmptyArrays: true } },
+    ])
+    .toArray();
+
+  const needsReview = needsReviewDocs.map((n) => ({
+    id: n._id.toHexString(),
+    type: n.type,
+    message: n.message,
+    newIp: n.newIp,
+    previousIp: n.previousIp,
+    location: n.location,
+    createdAt: n.createdAt,
+    tokenId: n.tokenId ? n.tokenId.toHexString() : null,
+    tokenName: n.token?.name ?? null,
+    tokenCode: n.token?.code ?? null,
+    tokenRevokedAt: n.token?.revokedAt ?? null,
+  }));
 
   // Server Component: runs once per request, not subject to client re-render purity concerns.
   // eslint-disable-next-line react-hooks/purity

@@ -1,9 +1,7 @@
 "use server";
 
-import { count, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { db } from "@/db";
-import { notifications } from "@/db/schema";
+import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
 
 export async function signOutAdmin() {
@@ -24,7 +22,8 @@ export async function checkAdminSession(): Promise<AdminSessionStatus> {
     return { isAdmin: false };
   }
 
-  const [row] = await db.select({ unreadCount: count() }).from(notifications).where(isNull(notifications.readAt));
+  const { notifications } = await getCollections();
+  const unreadCount = await notifications.countDocuments({ readAt: null });
 
-  return { isAdmin: true, email: session.email, unreadCount: row?.unreadCount ?? 0 };
+  return { isAdmin: true, email: session.email, unreadCount };
 }

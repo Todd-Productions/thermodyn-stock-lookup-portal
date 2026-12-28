@@ -1,9 +1,8 @@
 "use server";
 
-import { eq, isNull } from "drizzle-orm";
+import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
-import { notifications, tokens } from "@/db/schema";
+import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
 
 async function requireAdmin() {
@@ -15,19 +14,22 @@ async function requireAdmin() {
 
 export async function markNotificationRead(notificationId: string) {
   await requireAdmin();
-  await db.update(notifications).set({ readAt: new Date() }).where(eq(notifications.id, notificationId));
+  const { notifications } = await getCollections();
+  await notifications.updateOne({ _id: new ObjectId(notificationId) }, { $set: { readAt: new Date() } });
   revalidatePath("/admin");
 }
 
 export async function markAllNotificationsRead() {
   await requireAdmin();
-  await db.update(notifications).set({ readAt: new Date() }).where(isNull(notifications.readAt));
+  const { notifications } = await getCollections();
+  await notifications.updateMany({ readAt: null }, { $set: { readAt: new Date() } });
   revalidatePath("/admin");
 }
 
 export async function revokeTokenFromNotification(notificationId: string, tokenId: string) {
   await requireAdmin();
-  await db.update(tokens).set({ revokedAt: new Date() }).where(eq(tokens.id, tokenId));
-  await db.update(notifications).set({ readAt: new Date() }).where(eq(notifications.id, notificationId));
+  const { tokens, notifications } = await getCollections();
+  await tokens.updateOne({ _id: new ObjectId(tokenId) }, { $set: { revokedAt: new Date() } });
+  await notifications.updateOne({ _id: new ObjectId(notificationId) }, { $set: { readAt: new Date() } });
   revalidatePath("/admin");
 }

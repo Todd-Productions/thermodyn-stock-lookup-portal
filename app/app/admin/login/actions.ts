@@ -1,9 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { admins } from "@/db/schema";
+import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
 
 export interface LoginResult {
@@ -17,7 +15,8 @@ export async function login(email: string, password: string): Promise<LoginResul
     return { ok: false, reason: "Enter your email and password." };
   }
 
-  const [admin] = await db.select().from(admins).where(eq(admins.email, normalizedEmail)).limit(1);
+  const { admins } = await getCollections();
+  const admin = await admins.findOne({ email: normalizedEmail });
 
   if (!admin) {
     return { ok: false, reason: "Incorrect email or password." };
@@ -29,7 +28,7 @@ export async function login(email: string, password: string): Promise<LoginResul
   }
 
   const session = await getSession();
-  session.adminId = admin.id;
+  session.adminId = admin._id.toHexString();
   session.email = admin.email;
   await session.save();
 

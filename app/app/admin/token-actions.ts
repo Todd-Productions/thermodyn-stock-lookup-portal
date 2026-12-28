@@ -1,10 +1,9 @@
 "use server";
 
 import { randomBytes } from "crypto";
-import { eq } from "drizzle-orm";
+import { MongoServerError, ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
-import { db } from "@/db";
-import { tokens } from "@/db/schema";
+import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, avoids ambiguity
@@ -49,21 +48,30 @@ export async function createToken(formData: FormData) {
     expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   }
 
-  await db
-    .insert(tokens)
-    .values({
+  const { tokens } = await getCollections();
+  try {
+    await tokens.insertOne({
+      _id: new ObjectId(),
       name,
       code: customCode || generateCode(),
       expiresAt,
-      createdBy: session.adminId,
-    })
-    .onConflictDoNothing({ target: tokens.code });
+      revokedAt: null,
+      createdBy: new ObjectId(session.adminId),
+      createdAt: new Date(),
+    });
+  } catch (err) {
+    if (!(err instanceof MongoServerError) || err.code !== 11000) {
+      throw err;
+    }
+    // duplicate code — silently ignore, mirroring the prior onConflictDoNothing behavior
+  }
 
   revalidatePath("/admin");
 }
 
 export async function revokeToken(tokenId: string) {
   await requireAdmin();
-  await db.update(tokens).set({ revokedAt: new Date() }).where(eq(tokens.id, tokenId));
+  const { tokens } = await getCollections();
+  await tokens.updateOne({ _id: new ObjectId(tokenId) }, { $set: { revokedAt: new Date() } });
   revalidatePath("/admin");
 }

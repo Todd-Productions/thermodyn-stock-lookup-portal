@@ -1,5 +1,5 @@
-import { db } from "./index";
-import { notifications, tokens } from "./schema";
+import { ObjectId } from "mongodb";
+import clientPromise, { getCollections } from "./index";
 
 const LOCATIONS = [
   "Dallas, TX, US",
@@ -21,9 +21,12 @@ function fakeIp() {
 }
 
 async function main() {
-  const allTokens = await db.select().from(tokens);
+  const { tokens, notifications } = await getCollections();
+  const allTokens = await tokens.find({}).toArray();
   if (allTokens.length === 0) {
     console.log("No tokens found — run `npm run db:seed` first.");
+    const client = await clientPromise;
+    await client.close();
     return;
   }
 
@@ -34,18 +37,28 @@ async function main() {
     const hoursAgo = i * 3;
     const createdAt = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
     return {
+      _id: new ObjectId(),
       type: "multi_ip",
       message: `"${token.name}" was used from a new location (${location}) — ${ip}.`,
-      tokenId: token.id,
+      tokenId: token._id,
       newIp: ip,
       previousIp,
       location,
+      readAt: null,
       createdAt,
     };
   });
 
-  await db.insert(notifications).values(rows);
+  await notifications.insertMany(rows);
   console.log(`Inserted ${rows.length} fake notifications.`);
+
+  const client = await clientPromise;
+  await client.close();
 }
 
-main().then(() => process.exit(0));
+main()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
