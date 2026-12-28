@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { AccessCodeRow, AccessCodesTable } from "./access-codes-table";
 import { NotificationCard, NotificationRow } from "./notification-card";
+import { NotificationDrawer } from "./notification-drawer";
 import { createToken } from "../token-actions";
 import { loadMoreNotifications, markAllNotificationsRead } from "../notification-actions";
 
@@ -43,6 +44,7 @@ export function AdminDashboard({
   const [dismissedItems, setDismissedItems] = useState(dismissed);
   const [dismissedMore, setDismissedMore] = useState(dismissedHasMore);
   const [loadingView, setLoadingView] = useState<NotifView | null>(null);
+  const [selected, setSelected] = useState<{ notification: NotificationRow; dismissed: boolean } | null>(null);
 
   // Any server action (dismiss, revoke, mark-all-read) revalidates the page, which sends a
   // fresh first page down as props. Resync local state to it during render (not in an effect)
@@ -211,7 +213,11 @@ export function AdminDashboard({
             ) : (
               <div className="mt-6 grid gap-4">
                 {needsReviewItems.map((n) => (
-                  <NotificationCard key={n.id} notification={n} />
+                  <NotificationCard
+                    key={n.id}
+                    notification={n}
+                    onOpen={() => setSelected({ notification: n, dismissed: false })}
+                  />
                 ))}
               </div>
             )
@@ -222,7 +228,12 @@ export function AdminDashboard({
           ) : (
             <div className="mt-6 grid gap-4">
               {dismissedItems.map((n) => (
-                <NotificationCard key={n.id} notification={n} dismissed />
+                <NotificationCard
+                  key={n.id}
+                  notification={n}
+                  dismissed
+                  onOpen={() => setSelected({ notification: n, dismissed: true })}
+                />
               ))}
             </div>
           )}
@@ -241,6 +252,12 @@ export function AdminDashboard({
           )}
         </div>
       )}
+
+      <NotificationDrawer
+        notification={selected?.notification ?? null}
+        dismissed={selected?.dismissed ?? false}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }

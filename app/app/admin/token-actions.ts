@@ -5,6 +5,7 @@ import { MongoServerError, ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
+import { fetchTokenUsagePage } from "./_lib/token-usage";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, avoids ambiguity
 
@@ -81,4 +82,9 @@ export async function reinstateToken(tokenId: string) {
   const { tokens } = await getCollections();
   await tokens.updateOne({ _id: new ObjectId(tokenId) }, { $set: { revokedAt: null } });
   revalidatePath("/admin");
+}
+
+export async function getTokenUsage(tokenId: string, cursor: Date | null) {
+  await requireAdmin();
+  return fetchTokenUsagePage(tokenId, cursor);
 }
