@@ -36,6 +36,8 @@ async function main() {
     const previousIp = fakeIp();
     const hoursAgo = i * 3;
     const createdAt = new Date(Date.now() - hoursAgo * 60 * 60 * 1000);
+    const previousLocation = LOCATIONS[(i + 1) % LOCATIONS.length];
+    const previousAt = new Date(createdAt.getTime() - (Math.floor(Math.random() * 55) + 1) * 60 * 1000);
     return {
       _id: new ObjectId(),
       type: "multi_ip",
@@ -44,6 +46,8 @@ async function main() {
       newIp: ip,
       previousIp,
       location,
+      previousLocation,
+      previousAt,
       readAt: null,
       createdAt,
     };

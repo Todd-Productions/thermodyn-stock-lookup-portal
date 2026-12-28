@@ -34,6 +34,10 @@ async function flagNewLocation(
   }
 
   const previousIp = mostRecentPrior[0]?.ip ?? null;
+  const previousLocation = mostRecentPrior[0]
+    ? [mostRecentPrior[0].city, mostRecentPrior[0].region, mostRecentPrior[0].country].filter(Boolean).join(", ") || null
+    : null;
+  const previousAt = mostRecentPrior[0]?.createdAt ?? null;
   const location = [city, region, country].filter(Boolean).join(", ") || null;
   const message = `"${tokenName}" was used from a new location${location ? ` (${location})` : ""} — ${ip}.`;
 
@@ -45,6 +49,8 @@ async function flagNewLocation(
     newIp: ip,
     previousIp,
     location,
+    previousLocation,
+    previousAt,
     readAt: null,
     createdAt: new Date(),
   });

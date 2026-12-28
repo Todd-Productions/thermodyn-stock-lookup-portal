@@ -9,6 +9,8 @@ export interface NotificationRow {
   newIp: string | null;
   previousIp: string | null;
   location: string | null;
+  previousLocation: string | null;
+  previousAt: Date | null;
   createdAt: Date;
   readAt: Date | null;
   tokenId: string | null;
@@ -24,6 +26,8 @@ interface NotificationWithToken {
   newIp: string | null;
   previousIp: string | null;
   location: string | null;
+  previousLocation: string | null;
+  previousAt: Date | null;
   createdAt: Date;
   readAt: Date | null;
   tokenId: ObjectId | null;
@@ -42,6 +46,8 @@ function toRow(n: NotificationWithToken): NotificationRow {
     newIp: n.newIp,
     previousIp: n.previousIp,
     location: n.location,
+    previousLocation: n.previousLocation ?? null,
+    previousAt: n.previousAt ?? null,
     createdAt: n.createdAt,
     readAt: n.readAt,
     tokenId: n.tokenId ? n.tokenId.toHexString() : null,

@@ -9,6 +9,7 @@ export interface MapPoint {
   lat: number;
   lng: number;
   label: string;
+  highlighted?: boolean;
 }
 
 // Free, no-API-key vector tiles — see https://openfreemap.org
@@ -74,7 +75,7 @@ export function UsageMap({ points }: { points: MapPoint[] }) {
       const newPopups: Popup[] = [];
       points.forEach((p) => {
         const popup = new gl.Popup({ offset: 16, closeButton: false, closeOnClick: false }).setText(p.label);
-        const marker = new gl.Marker({ color: "#0f4c8c" }).setLngLat([p.lng, p.lat]).addTo(map);
+        const marker = new gl.Marker({ color: p.highlighted ? "#d97706" : "#0f4c8c" }).setLngLat([p.lng, p.lat]).addTo(map);
         const el = marker.getElement();
         el.addEventListener("mouseenter", () => popup.setLngLat([p.lng, p.lat]).addTo(map));
         el.addEventListener("mouseleave", () => popup.remove());

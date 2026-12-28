@@ -39,6 +39,8 @@ export interface Notification {
   newIp: string | null;
   previousIp: string | null;
   location: string | null;
+  previousLocation: string | null;
+  previousAt: Date | null;
   readAt: Date | null;
   createdAt: Date;
 }

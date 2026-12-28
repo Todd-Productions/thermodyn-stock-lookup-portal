@@ -6,10 +6,12 @@ interface DrawerProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Drawer({ open, onClose, title, children }: DrawerProps) {
+export function Drawer({ open, onClose, title, subtitle, footer, children }: DrawerProps) {
   useEffect(() => {
     if (!open) return;
     function handleKey(e: KeyboardEvent) {
@@ -36,18 +38,22 @@ export function Drawer({ open, onClose, title, children }: DrawerProps) {
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-line p-5">
-          <h2 className="font-serif text-xl font-semibold leading-tight text-foreground">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-soft hover:text-foreground"
-          >
-            <CloseIcon className="h-5 w-5" />
-          </button>
+        <div className="border-b border-line p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-xl font-semibold leading-tight text-foreground">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-soft hover:text-foreground"
+            >
+              <CloseIcon className="h-5 w-5" />
+            </button>
+          </div>
+          {subtitle && <div className="mt-1">{subtitle}</div>}
         </div>
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="border-t border-line p-5">{footer}</div>}
       </div>
     </div>
   );

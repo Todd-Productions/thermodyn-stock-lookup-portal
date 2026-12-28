@@ -14,7 +14,7 @@ export interface TokenUsageRow {
   createdAt: Date;
 }
 
-export const TOKEN_USAGE_PAGE_SIZE = 15;
+export const TOKEN_USAGE_PAGE_SIZE = 25;
 
 export async function fetchTokenUsagePage(
   tokenId: string,
