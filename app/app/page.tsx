@@ -6,7 +6,6 @@ import { MaterialChips } from "./_components/material-chips";
 import { SiteHeader } from "./_components/site-header";
 import { StockFilters } from "./_components/stock-filters";
 import { StockFooter } from "./_components/stock-footer";
-import { StockSkeleton } from "./_components/stock-skeleton";
 import { StockTable } from "./_components/stock-table";
 import { useAccessContext } from "./_lib/access-context";
 import { MATERIALS_ORDER, MOCK_ITEMS, SHOP } from "./_lib/mock-data";
@@ -22,7 +21,7 @@ export default function Home() {
 }
 
 function StockPage() {
-  const { adminEmail, unreadCount, signOut, loading } = useAccessContext();
+  const { adminEmail, unreadCount, signOut } = useAccessContext();
   const [search, setSearch] = useState("");
   const [material, setMaterial] = useState("");
   const [thickness, setThickness] = useState("");
@@ -106,43 +105,37 @@ function StockPage() {
         switchPageLabel="Admin Dashboard"
       />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
-        {loading ? (
-          <StockSkeleton />
-        ) : (
-          <>
-            <p className="mb-4 text-sm text-muted">
-              Stock as of <b className="text-foreground">{asOfFormatted}</b>
-              {SHOP.phone && ` · ${SHOP.phone}`}
-            </p>
-            <MaterialChips
-              materials={materialsWithCounts}
-              active={material}
-              onSelect={setMaterial}
-              totalCount={pool.length}
-            />
-            <StockFilters
-              search={search}
-              onSearchChange={setSearch}
-              thickness={thickness}
-              onThicknessChange={setThickness}
-              thicknessOptions={thicknessOptions}
-              width={width}
-              onWidthChange={setWidth}
-              widthOptions={widthOptions}
-              durometer={durometer}
-              onDurometerChange={setDurometer}
-              durometerOptions={durometerOptions}
-              location={location}
-              onLocationChange={setLocation}
-              inStockOnly={inStockOnly}
-              onInStockOnlyChange={setInStockOnly}
-            />
-            <p className="mb-1.5 text-sm text-muted">
-              {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
-            </p>
-            <StockTable items={filteredItems} />
-          </>
-        )}
+        <p className="mb-4 text-sm text-muted">
+          Stock as of <b className="text-foreground">{asOfFormatted}</b>
+          {SHOP.phone && ` · ${SHOP.phone}`}
+        </p>
+        <MaterialChips
+          materials={materialsWithCounts}
+          active={material}
+          onSelect={setMaterial}
+          totalCount={pool.length}
+        />
+        <StockFilters
+          search={search}
+          onSearchChange={setSearch}
+          thickness={thickness}
+          onThicknessChange={setThickness}
+          thicknessOptions={thicknessOptions}
+          width={width}
+          onWidthChange={setWidth}
+          widthOptions={widthOptions}
+          durometer={durometer}
+          onDurometerChange={setDurometer}
+          durometerOptions={durometerOptions}
+          location={location}
+          onLocationChange={setLocation}
+          inStockOnly={inStockOnly}
+          onInStockOnlyChange={setInStockOnly}
+        />
+        <p className="mb-1.5 text-sm text-muted">
+          {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
+        </p>
+        <StockTable items={filteredItems} />
       </main>
       <StockFooter />
     </div>

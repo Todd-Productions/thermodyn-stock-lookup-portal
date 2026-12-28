@@ -70,6 +70,14 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
     setStatus("locked");
   }
 
+  if (status === "checking") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
+      </div>
+    );
+  }
+
   if (status === "locked") {
     return (
       <AuthSplitLayout>
@@ -104,7 +112,6 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   return (
     <AccessContextProvider
       value={{
-        loading: status === "checking",
         adminEmail: isAdminSession ? adminEmail : null,
         unreadCount: isAdminSession ? unreadCount : 0,
         signOut: handleSignOut,
