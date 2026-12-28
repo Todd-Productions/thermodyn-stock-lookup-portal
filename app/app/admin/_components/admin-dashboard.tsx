@@ -91,7 +91,7 @@ export function AdminDashboard({
       <div className="flex gap-1">
         {(
           [
-            { key: "codes", label: "Access codes" },
+            { key: "codes", label: "Access Codes" },
             { key: "notifications", label: `Notifications${unreadCount > 0 ? ` (${unreadCount})` : ""}` },
           ] as const
         ).map((item) => {
@@ -113,7 +113,7 @@ export function AdminDashboard({
 
       {tab === "codes" ? (
         <div className="mt-6">
-          <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-4xl">Access codes</h1>
+          <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-4xl">Access Codes</h1>
           <p className="mt-1.5 text-muted">Give customers temporary access to stock levels.</p>
 
           <section className="mt-6 rounded-xl border border-line bg-background p-6 shadow-sm">

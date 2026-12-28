@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CopyableCode } from "./copyable-code";
-import { revokeToken } from "../token-actions";
+import { ConfirmDialog } from "./confirm-dialog";
+import { reinstateToken, revokeToken } from "../token-actions";
 
 export interface AccessCodeRow {
   id: string;
@@ -24,6 +25,9 @@ function statusOf(row: AccessCodeRow, now: number) {
 
 export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: number }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [confirmTarget, setConfirmTarget] = useState<{ action: "revoke" | "reinstate"; row: AccessCodeRow } | null>(
+    null
+  );
 
   const counts = useMemo(() => {
     let active = 0;
@@ -127,15 +131,22 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
                     {row.lastUsedAt ? row.lastUsedAt.toLocaleString() : "Never"}
                   </td>
                   <td className="border-b border-line px-4 py-3 text-right">
-                    {!row.revokedAt && (
-                      <form action={revokeToken.bind(null, row.id)}>
-                        <button
-                          type="submit"
-                          className="cursor-pointer rounded-lg border border-danger px-3 py-1.5 text-sm font-medium text-danger hover:bg-danger/10"
-                        >
-                          Revoke
-                        </button>
-                      </form>
+                    {row.revokedAt ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTarget({ action: "reinstate", row })}
+                        className="cursor-pointer rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-foreground hover:border-success hover:bg-success/10 hover:text-success"
+                      >
+                        Reinstate
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmTarget({ action: "revoke", row })}
+                        className="cursor-pointer rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-foreground hover:border-danger hover:bg-danger/10 hover:text-danger"
+                      >
+                        Revoke
+                      </button>
                     )}
                   </td>
                 </tr>
@@ -144,6 +155,30 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
           </tbody>
         </table>
       )}
+
+      <ConfirmDialog
+        open={confirmTarget !== null}
+        title={confirmTarget?.action === "revoke" ? "Revoke this access code?" : "Reinstate this access code?"}
+        description={
+          confirmTarget
+            ? confirmTarget.action === "revoke"
+              ? `${confirmTarget.row.name} (${confirmTarget.row.code}) will immediately lose access to stock levels.`
+              : `${confirmTarget.row.name} (${confirmTarget.row.code}) will be able to access stock levels again.`
+            : undefined
+        }
+        confirmLabel={confirmTarget?.action === "revoke" ? "Revoke" : "Reinstate"}
+        danger={confirmTarget?.action === "revoke"}
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          if (confirmTarget.action === "revoke") {
+            await revokeToken(confirmTarget.row.id);
+          } else {
+            await reinstateToken(confirmTarget.row.id);
+          }
+          setConfirmTarget(null);
+        }}
+      />
     </section>
   );
 }

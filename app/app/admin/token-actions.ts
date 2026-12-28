@@ -75,3 +75,10 @@ export async function revokeToken(tokenId: string) {
   await tokens.updateOne({ _id: new ObjectId(tokenId) }, { $set: { revokedAt: new Date() } });
   revalidatePath("/admin");
 }
+
+export async function reinstateToken(tokenId: string) {
+  await requireAdmin();
+  const { tokens } = await getCollections();
+  await tokens.updateOne({ _id: new ObjectId(tokenId) }, { $set: { revokedAt: null } });
+  revalidatePath("/admin");
+}
