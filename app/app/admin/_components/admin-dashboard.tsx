@@ -5,21 +5,81 @@ import { useState } from "react";
 import { AccessCodeRow, AccessCodesTable } from "./access-codes-table";
 import { NotificationCard, NotificationRow } from "./notification-card";
 import { createToken } from "../token-actions";
-import { markAllNotificationsRead } from "../notification-actions";
+import { loadMoreNotifications, markAllNotificationsRead } from "../notification-actions";
 
 type Tab = "codes" | "notifications";
+type NotifView = "needsReview" | "dismissed";
 
 interface AdminDashboardProps {
   initialTab: Tab;
   tokenRows: AccessCodeRow[];
   now: number;
+  unreadCount: number;
   needsReview: NotificationRow[];
+  needsReviewHasMore: boolean;
+  dismissed: NotificationRow[];
+  dismissedHasMore: boolean;
+  dismissedCount: number;
 }
 
-export function AdminDashboard({ initialTab, tokenRows, now, needsReview }: AdminDashboardProps) {
+export function AdminDashboard({
+  initialTab,
+  tokenRows,
+  now,
+  unreadCount,
+  needsReview,
+  needsReviewHasMore,
+  dismissed,
+  dismissedHasMore,
+  dismissedCount,
+}: AdminDashboardProps) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [notifView, setNotifView] = useState<NotifView>("needsReview");
   const router = useRouter();
   const pathname = usePathname();
+
+  const [needsReviewItems, setNeedsReviewItems] = useState(needsReview);
+  const [needsReviewMore, setNeedsReviewMore] = useState(needsReviewHasMore);
+  const [dismissedItems, setDismissedItems] = useState(dismissed);
+  const [dismissedMore, setDismissedMore] = useState(dismissedHasMore);
+  const [loadingView, setLoadingView] = useState<NotifView | null>(null);
+
+  // Any server action (dismiss, revoke, mark-all-read) revalidates the page, which sends a
+  // fresh first page down as props. Resync local state to it during render (not in an effect)
+  // so freshly-loaded extra pages don't linger on stale data.
+  const [prevNeedsReview, setPrevNeedsReview] = useState(needsReview);
+  if (needsReview !== prevNeedsReview) {
+    setPrevNeedsReview(needsReview);
+    setNeedsReviewItems(needsReview);
+    setNeedsReviewMore(needsReviewHasMore);
+  }
+  const [prevDismissed, setPrevDismissed] = useState(dismissed);
+  if (dismissed !== prevDismissed) {
+    setPrevDismissed(dismissed);
+    setDismissedItems(dismissed);
+    setDismissedMore(dismissedHasMore);
+  }
+
+  async function loadMore(view: NotifView) {
+    const items = view === "needsReview" ? needsReviewItems : dismissedItems;
+    const last = items[items.length - 1];
+    if (!last) return;
+    const cursor = view === "needsReview" ? last.createdAt : (last.readAt ?? last.createdAt);
+
+    setLoadingView(view);
+    try {
+      const { rows, hasMore } = await loadMoreNotifications(view, cursor);
+      if (view === "needsReview") {
+        setNeedsReviewItems((prev) => [...prev, ...rows]);
+        setNeedsReviewMore(hasMore);
+      } else {
+        setDismissedItems((prev) => [...prev, ...rows]);
+        setDismissedMore(hasMore);
+      }
+    } finally {
+      setLoadingView(null);
+    }
+  }
 
   function selectTab(next: Tab) {
     setTab(next);
@@ -32,7 +92,7 @@ export function AdminDashboard({ initialTab, tokenRows, now, needsReview }: Admi
         {(
           [
             { key: "codes", label: "Access codes" },
-            { key: "notifications", label: `Notifications${needsReview.length > 0 ? ` (${needsReview.length})` : ""}` },
+            { key: "notifications", label: `Notifications${unreadCount > 0 ? ` (${unreadCount})` : ""}` },
           ] as const
         ).map((item) => {
           const active = tab === item.key;
@@ -108,7 +168,7 @@ export function AdminDashboard({ initialTab, tokenRows, now, needsReview }: Admi
               <h1 className="font-serif text-3xl font-semibold leading-tight sm:text-4xl">Notifications</h1>
               <p className="mt-1.5 text-muted">Unusual activity on your access codes.</p>
             </div>
-            {needsReview.length > 0 && (
+            {notifView === "needsReview" && unreadCount > 0 && (
               <form action={markAllNotificationsRead}>
                 <button
                   type="submit"
@@ -120,15 +180,63 @@ export function AdminDashboard({ initialTab, tokenRows, now, needsReview }: Admi
             )}
           </div>
 
-          {needsReview.length === 0 ? (
+          <div className="mt-6 flex flex-wrap gap-2">
+            {(
+              [
+                { key: "needsReview", label: "Needs review", count: unreadCount },
+                { key: "dismissed", label: "Dismissed", count: dismissedCount },
+              ] as const
+            ).map((item) => {
+              const active = notifView === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setNotifView(item.key)}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                    active ? "bg-foreground text-background" : "bg-soft text-muted hover:text-foreground"
+                  }`}
+                >
+                  {item.label} {item.count}
+                </button>
+              );
+            })}
+          </div>
+
+          {notifView === "needsReview" ? (
+            needsReviewItems.length === 0 ? (
+              <p className="mt-6 rounded-xl border border-line bg-background p-6 text-sm text-muted">
+                Nothing needs review right now.
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-4">
+                {needsReviewItems.map((n) => (
+                  <NotificationCard key={n.id} notification={n} />
+                ))}
+              </div>
+            )
+          ) : dismissedItems.length === 0 ? (
             <p className="mt-6 rounded-xl border border-line bg-background p-6 text-sm text-muted">
-              Nothing needs review right now.
+              No dismissed notifications yet.
             </p>
           ) : (
             <div className="mt-6 grid gap-4">
-              {needsReview.map((n) => (
-                <NotificationCard key={n.id} notification={n} />
+              {dismissedItems.map((n) => (
+                <NotificationCard key={n.id} notification={n} dismissed />
               ))}
+            </div>
+          )}
+
+          {((notifView === "needsReview" && needsReviewMore) || (notifView === "dismissed" && dismissedMore)) && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => loadMore(notifView)}
+                disabled={loadingView === notifView}
+                className="min-h-11 cursor-pointer rounded-lg border border-line bg-background px-5 text-sm font-semibold text-foreground hover:bg-soft disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loadingView === notifView ? "Loading…" : "Load more"}
+              </button>
             </div>
           )}
         </div>

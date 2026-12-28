@@ -1,27 +1,24 @@
 import { markNotificationRead, revokeTokenFromNotification } from "../notification-actions";
+import { NotificationRow } from "../_lib/notifications";
 
-export interface NotificationRow {
-  id: string;
-  type: string;
-  message: string;
-  newIp: string | null;
-  previousIp: string | null;
-  location: string | null;
-  createdAt: Date;
-  tokenId: string | null;
-  tokenName: string | null;
-  tokenCode: string | null;
-  tokenRevokedAt: Date | null;
-}
+export type { NotificationRow };
 
-export function NotificationCard({ notification: n }: { notification: NotificationRow }) {
+export function NotificationCard({
+  notification: n,
+  dismissed = false,
+}: {
+  notification: NotificationRow;
+  dismissed?: boolean;
+}) {
   const title = n.type === "multi_ip" ? "Code used from a new location" : n.message;
 
   return (
-    <div className="rounded-xl border border-warning/50 bg-background p-5 shadow-sm">
+    <div
+      className={`rounded-xl border bg-background p-5 shadow-sm ${dismissed ? "border-line" : "border-warning/50"}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="flex items-center gap-2 font-semibold text-foreground">
-          <WarningIcon className="h-4 w-4 shrink-0 text-warning" />
+          <WarningIcon className={`h-4 w-4 shrink-0 ${dismissed ? "text-muted" : "text-warning"}`} />
           {title}
         </h3>
         <p className="whitespace-nowrap text-sm text-muted">{n.createdAt.toLocaleString()}</p>
@@ -54,14 +51,16 @@ export function NotificationCard({ notification: n }: { notification: Notificati
             </button>
           </form>
         )}
-        <form action={markNotificationRead.bind(null, n.id)}>
-          <button
-            type="submit"
-            className="cursor-pointer rounded-lg border border-line bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-soft"
-          >
-            Dismiss
-          </button>
-        </form>
+        {!dismissed && (
+          <form action={markNotificationRead.bind(null, n.id)}>
+            <button
+              type="submit"
+              className="cursor-pointer rounded-lg border border-line bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-soft"
+            >
+              Dismiss
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

@@ -4,12 +4,18 @@ import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { getCollections } from "@/db";
 import { getSession } from "@/lib/session";
+import { fetchNotificationsPage, NotificationView } from "./_lib/notifications";
 
 async function requireAdmin() {
   const session = await getSession();
   if (!session.adminId) {
     throw new Error("Not authorized");
   }
+}
+
+export async function loadMoreNotifications(view: NotificationView, cursor: Date) {
+  await requireAdmin();
+  return fetchNotificationsPage(view, cursor);
 }
 
 export async function markNotificationRead(notificationId: string) {
