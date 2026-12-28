@@ -28,21 +28,6 @@
   --font-serif: Arial, Helvetica, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f1217;
-    --foreground: #e8eaef;
-    --muted: #9aa1b0;
-    --line: #262b35;
-    --soft: #161a21;
-    --primary: #6aa8e6;
-    --primary-foreground: #0b1420;
-    --danger: #ff6b74;
-    --success: #6ccf8e;
-    --warning: #e0b050;
-  }
-}
-
 html {
   overflow-y: scroll;
 }
