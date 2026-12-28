@@ -263,6 +263,29 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
                   <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                     {ipGroups.map((g) => {
                       const isNew = displayed.newIp != null && g.ip === displayed.newIp;
+
+                      if (g.count === 1) {
+                        const e = g.entries[0];
+                        return (
+                          <div
+                            key={g.ip}
+                            className={`flex items-center justify-between gap-3 px-4 py-3 ${isNew ? "bg-primary/10" : ""}`}
+                          >
+                            <div>
+                              <p className="font-mono text-sm text-foreground">{g.ip}</p>
+                              <p className="text-xs text-muted">{formatTime(g.latest)}</p>
+                            </div>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                e.success ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
+                              }`}
+                            >
+                              {e.success ? "Success" : "Blocked"}
+                            </span>
+                          </div>
+                        );
+                      }
+
                       const expanded = expandedIps.has(g.ip);
                       return (
                         <div key={g.ip}>
@@ -277,16 +300,10 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
                               <p className="flex items-center gap-2">
                                 <span className="font-mono text-sm text-foreground">{g.ip}</span>
                               </p>
-                              <p className="text-xs text-muted">
-                                {g.count === 1
-                                  ? formatTime(g.latest)
-                                  : `${formatTime(g.earliest)} – ${formatTime(g.latest)}`}
-                              </p>
+                              <p className="text-xs text-muted">{`${formatTime(g.earliest)} – ${formatTime(g.latest)}`}</p>
                             </div>
                             <div className="flex items-center gap-2 text-sm text-foreground">
-                              <span>
-                                {g.count} {g.count === 1 ? "use" : "uses"}
-                              </span>
+                              <span>{g.count} uses</span>
                               <span className="text-muted">{expanded ? "−" : "+"}</span>
                             </div>
                           </button>
