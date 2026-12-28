@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AuthSplitLayout } from "../../_components/auth-split-layout";
 import { login } from "./actions";
 
 export default function AdminLoginPage() {
@@ -26,8 +27,8 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-      <h1 className="text-center font-serif text-2xl font-semibold">Admin login</h1>
+    <AuthSplitLayout>
+      <h1 className="text-center font-serif text-2xl font-semibold">Welcome to Thermodyn Admin</h1>
       <p className="mt-1.5 text-center text-sm text-muted">Thermodyn Corporation stock portal</p>
       <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
         <label className="block text-sm text-muted">
@@ -54,15 +55,15 @@ export default function AdminLoginPage() {
         <button
           type="submit"
           disabled={submitting || !email.trim() || !password}
-          className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-45"
+          className="min-h-11 cursor-pointer rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-45"
         >
           {submitting ? "Signing in…" : "Sign in"}
         </button>
         {error && <p className="text-center text-sm text-danger">{error}</p>}
       </form>
-      <Link href="/" className="mt-6 text-center text-sm text-primary hover:underline">
+      <Link href="/" className="mt-6 block text-center text-sm text-primary hover:underline">
         Back to access code login
       </Link>
-    </main>
+    </AuthSplitLayout>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { checkAdminSession, signOutAdmin } from "@/app/admin/actions";
 import { validateCode } from "@/app/access/actions";
 import { AccessContextProvider } from "../_lib/access-context";
+import { AuthSplitLayout } from "./auth-split-layout";
 
 const STORAGE_KEY = "sc-access-code";
 
@@ -71,8 +72,8 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
 
   if (status === "locked") {
     return (
-      <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4">
-        <h1 className="text-center font-serif text-2xl font-semibold">Thermodyn Corporation</h1>
+      <AuthSplitLayout>
+        <h1 className="text-center font-serif text-2xl font-semibold">Welcome to Thermodyn Corporation</h1>
         <p className="mt-1.5 text-center text-sm text-muted">
           Enter the code you were given to see current stock.
         </p>
@@ -87,16 +88,16 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={submitting || !code.trim()}
-            className="min-h-11 rounded-lg bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-45"
+            className="min-h-11 cursor-pointer rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-45"
           >
             {submitting ? "Checking…" : "Unlock"}
           </button>
           {error && <p className="text-center text-sm text-danger">{error}</p>}
         </form>
-        <Link href="/admin/login" className="mt-6 text-center text-sm text-primary hover:underline">
+        <Link href="/admin/login" className="mt-6 block text-center text-sm text-primary hover:underline">
           Admin login
         </Link>
-      </main>
+      </AuthSplitLayout>
     );
   }
 
