@@ -37,17 +37,45 @@ body {
   color: var(--foreground);
 }
 
-@keyframes bg-zoom {
-  from {
+@keyframes map-ping {
+  0% {
     transform: scale(1);
+    opacity: 0.6;
   }
-  to {
-    transform: scale(1.08);
+  100% {
+    transform: scale(3.2);
+    opacity: 0;
   }
 }
 
+.map-ping {
+  animation: map-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes dot-cycle {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  65%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.dot-cycle {
+  animation-name: dot-cycle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .bg-zoom-layer {
+  .map-ping,
+  .dot-cycle {
     animation: none !important;
+    opacity: 0.8;
   }
 }
