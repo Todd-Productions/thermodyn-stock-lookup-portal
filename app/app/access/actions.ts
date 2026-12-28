@@ -60,6 +60,10 @@ async function logUsage(tokenId: ObjectId, tokenName: string, success: boolean) 
   const region = h.get("x-vercel-ip-country-region");
   const cityRaw = h.get("x-vercel-ip-city");
   const city = cityRaw ? decodeURIComponent(cityRaw) : null;
+  const latRaw = h.get("x-vercel-ip-latitude");
+  const lngRaw = h.get("x-vercel-ip-longitude");
+  const lat = latRaw ? Number(latRaw) : null;
+  const lng = lngRaw ? Number(lngRaw) : null;
 
   if (success && ip) {
     await flagNewLocation(tokenId, tokenName, ip, city, region, country);
@@ -74,6 +78,8 @@ async function logUsage(tokenId: ObjectId, tokenName: string, success: boolean) 
     country,
     region,
     city,
+    lat: lat != null && Number.isFinite(lat) ? lat : null,
+    lng: lng != null && Number.isFinite(lng) ? lng : null,
     userAgent: h.get("user-agent"),
     createdAt: new Date(),
   });

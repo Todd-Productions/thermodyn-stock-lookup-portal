@@ -8,6 +8,8 @@ export interface TokenUsageRow {
   country: string | null;
   region: string | null;
   city: string | null;
+  lat: number | null;
+  lng: number | null;
   userAgent: string | null;
   createdAt: Date;
 }
@@ -39,6 +41,8 @@ export async function fetchTokenUsagePage(
     country: d.country,
     region: d.region,
     city: d.city,
+    lat: d.lat,
+    lng: d.lng,
     userAgent: d.userAgent,
     createdAt: d.createdAt,
   }));

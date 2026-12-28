@@ -25,6 +25,8 @@ export interface TokenUsageLog {
   country: string | null;
   region: string | null;
   city: string | null;
+  lat: number | null;
+  lng: number | null;
   userAgent: string | null;
   createdAt: Date;
 }

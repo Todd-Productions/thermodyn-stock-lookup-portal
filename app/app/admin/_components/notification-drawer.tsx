@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "./drawer";
 import { ConfirmDialog } from "./confirm-dialog";
+import { UsageMap } from "./usage-map";
 import { markNotificationRead, revokeTokenFromNotification } from "../notification-actions";
 import { getTokenUsage } from "../token-actions";
 import { NotificationRow } from "../_lib/notifications";
@@ -92,6 +93,15 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
 
   const title = displayed ? (displayed.type === "multi_ip" ? "Code used from a new location" : displayed.message) : "";
 
+  const mapPoints = usage
+    .filter((u): u is typeof u & { lat: number; lng: number } => u.lat != null && u.lng != null)
+    .map((u) => ({
+      id: u.id,
+      lat: u.lat,
+      lng: u.lng,
+      label: `${u.createdAt.toLocaleString()} — ${[u.city, u.region, u.country].filter(Boolean).join(", ") || "Unknown location"}`,
+    }));
+
   return (
     <>
       <Drawer open={n !== null} onClose={onClose} title={title}>
@@ -140,6 +150,12 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
             {displayed.tokenId && (
               <div className="mt-6 border-t border-line pt-4">
                 <h3 className="text-sm font-semibold text-foreground">Usage history</h3>
+
+                {mapPoints.length > 0 && (
+                  <div className="mt-3">
+                    <UsageMap points={mapPoints} />
+                  </div>
+                )}
 
                 {usageLoading && usage.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">Loading…</p>
