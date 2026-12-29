@@ -92,7 +92,7 @@ async function logUsage(tokenId: ObjectId, tokenName: string, success: boolean) 
 }
 
 export async function validateCode(rawCode: string): Promise<ValidateCodeResult> {
-  const code = rawCode.trim();
+  const code = rawCode.trim().toUpperCase();
   if (!code) {
     return { ok: false, reason: "Enter a code." };
   }

@@ -1,12 +1,13 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AccessCodeRow, AccessCodesTable } from "./access-codes-table";
 import { NotificationCard, NotificationRow } from "./notification-card";
 import { NotificationDrawer } from "./notification-drawer";
 import { createToken } from "../token-actions";
 import { loadMoreNotifications, markAllNotificationsRead } from "../notification-actions";
+import { useToast } from "../../_components/toast";
 
 type Tab = "codes" | "notifications";
 type NotifView = "needsReview" | "dismissed";
@@ -38,6 +39,9 @@ export function AdminDashboard({
   const [notifView, setNotifView] = useState<NotifView>("needsReview");
   const router = useRouter();
   const pathname = usePathname();
+  const { showToast } = useToast();
+  const createFormRef = useRef<HTMLFormElement>(null);
+  const [creating, setCreating] = useState(false);
 
   const [needsReviewItems, setNeedsReviewItems] = useState(needsReview);
   const [needsReviewMore, setNeedsReviewMore] = useState(needsReviewHasMore);
@@ -83,6 +87,22 @@ export function AdminDashboard({
     }
   }
 
+  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    setCreating(true);
+    try {
+      const result = await createToken(formData);
+      if (result.ok) {
+        createFormRef.current?.reset();
+      } else {
+        showToast(result.reason ?? "Couldn't create the code.", "error");
+      }
+    } finally {
+      setCreating(false);
+    }
+  }
+
   function selectTab(next: Tab) {
     setTab(next);
     router.replace(`${pathname}?tab=${next}`, { scroll: false });
@@ -119,7 +139,7 @@ export function AdminDashboard({
           <p className="mt-1.5 text-muted">Give customers temporary access to stock levels.</p>
 
           <section className="mt-6 rounded-xl border border-line bg-background p-6 shadow-sm">
-            <form action={createToken} className="flex flex-wrap items-end gap-5">
+            <form ref={createFormRef} onSubmit={handleCreate} className="flex flex-wrap items-end gap-5">
               <label className="flex flex-1 flex-col gap-2 text-sm text-muted">
                 <span>Company or contact</span>
                 <input
@@ -154,9 +174,10 @@ export function AdminDashboard({
               </label>
               <button
                 type="submit"
-                className="min-h-11 cursor-pointer rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90"
+                disabled={creating}
+                className="min-h-11 cursor-pointer rounded-lg bg-primary px-4 font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Create code
+                {creating ? "Creating…" : "Create code"}
               </button>
             </form>
           </section>

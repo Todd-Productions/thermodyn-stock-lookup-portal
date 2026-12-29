@@ -72,10 +72,29 @@ body {
   animation-iteration-count: infinite;
 }
 
+@keyframes toast-in {
+  from {
+    transform: translateY(0.5rem);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-ping,
   .dot-cycle {
     animation: none !important;
     opacity: 0.8;
+  }
+
+  .toast-in {
+    animation: none !important;
   }
 }

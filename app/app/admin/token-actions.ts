@@ -26,7 +26,12 @@ async function requireAdmin() {
   return session;
 }
 
-export async function createToken(formData: FormData) {
+export interface CreateTokenResult {
+  ok: boolean;
+  reason?: string;
+}
+
+export async function createToken(formData: FormData): Promise<CreateTokenResult> {
   const session = await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
   const daysRaw = String(formData.get("days") ?? "7");
@@ -35,7 +40,7 @@ export async function createToken(formData: FormData) {
     .toUpperCase();
 
   if (!name) {
-    return;
+    return { ok: false, reason: "Enter a company or contact name." };
   }
 
   let expiresAt: Date | null;
@@ -44,7 +49,7 @@ export async function createToken(formData: FormData) {
   } else {
     const days = Number(daysRaw);
     if (!Number.isFinite(days) || days <= 0) {
-      return;
+      return { ok: false, reason: "Choose a valid expiration." };
     }
     expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   }
@@ -64,10 +69,14 @@ export async function createToken(formData: FormData) {
     if (!(err instanceof MongoServerError) || err.code !== 11000) {
       throw err;
     }
-    // duplicate code — silently ignore, mirroring the prior onConflictDoNothing behavior
+    return {
+      ok: false,
+      reason: customCode ? `Code "${customCode}" is already in use.` : "That code is already in use.",
+    };
   }
 
   revalidatePath("/admin");
+  return { ok: true };
 }
 
 export async function revokeToken(tokenId: string) {
