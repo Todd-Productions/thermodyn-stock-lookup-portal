@@ -11,33 +11,58 @@ export interface ValidateCodeResult {
   name?: string;
 }
 
+// How far (in miles) a new IP has to be from every location we've already seen for a token
+// before we treat it as a genuinely new location and notify. Keeps things like the same person
+// switching between home wifi and mobile data in the same city from triggering a false alarm.
+const TRIGGER_RADIUS_IN_MILES = 25;
+const EARTH_RADIUS_IN_MILES = 3958.8;
+
+function distanceInMiles(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return EARTH_RADIUS_IN_MILES * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 async function flagNewLocation(
   tokenId: ObjectId,
   tokenName: string,
   ip: string,
+  lat: number | null,
+  lng: number | null,
   city: string | null,
   region: string | null,
   country: string | null
 ) {
   const { tokenUsageLog, notifications } = await getCollections();
 
-  const mostRecentPrior = await tokenUsageLog
-    .find({ tokenId, success: true })
-    .sort({ createdAt: -1 })
-    .limit(1)
-    .toArray();
-
-  const knownIps = await tokenUsageLog.distinct("ip", { tokenId, success: true });
-  const seenIps = new Set(knownIps.filter((v): v is string => Boolean(v)));
-  if (seenIps.size === 0 || seenIps.has(ip)) {
+  const priorSuccess = await tokenUsageLog.find({ tokenId, success: true }).sort({ createdAt: -1 }).toArray();
+  if (priorSuccess.length === 0) {
     return;
   }
 
-  const previousIp = mostRecentPrior[0]?.ip ?? null;
-  const previousLocation = mostRecentPrior[0]
-    ? [mostRecentPrior[0].city, mostRecentPrior[0].region, mostRecentPrior[0].country].filter(Boolean).join(", ") || null
+  const seenIps = new Set(priorSuccess.map((u) => u.ip).filter((v): v is string => Boolean(v)));
+  if (seenIps.has(ip)) {
+    return;
+  }
+
+  if (lat != null && lng != null) {
+    const nearKnownLocation = priorSuccess.some(
+      (u) => u.lat != null && u.lng != null && distanceInMiles(lat, lng, u.lat, u.lng) <= TRIGGER_RADIUS_IN_MILES
+    );
+    if (nearKnownLocation) {
+      return;
+    }
+  }
+
+  const mostRecentPrior = priorSuccess[0];
+  const previousIp = mostRecentPrior?.ip ?? null;
+  const previousLocation = mostRecentPrior
+    ? [mostRecentPrior.city, mostRecentPrior.region, mostRecentPrior.country].filter(Boolean).join(", ") || null
     : null;
-  const previousAt = mostRecentPrior[0]?.createdAt ?? null;
+  const previousAt = mostRecentPrior?.createdAt ?? null;
   const location = [city, region, country].filter(Boolean).join(", ") || null;
   const message = `"${tokenName}" was used from a new location${location ? ` (${location})` : ""} — ${ip}.`;
 
@@ -72,7 +97,16 @@ async function logUsage(tokenId: ObjectId, tokenName: string, success: boolean) 
   const lng = lngRaw ? Number(lngRaw) : null;
 
   if (success && ip) {
-    await flagNewLocation(tokenId, tokenName, ip, city, region, country);
+    await flagNewLocation(
+      tokenId,
+      tokenName,
+      ip,
+      lat != null && Number.isFinite(lat) ? lat : null,
+      lng != null && Number.isFinite(lng) ? lng : null,
+      city,
+      region,
+      country
+    );
   }
 
   const { tokenUsageLog } = await getCollections();
