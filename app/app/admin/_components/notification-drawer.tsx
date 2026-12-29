@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Drawer } from "./drawer";
 import { ConfirmDialog } from "./confirm-dialog";
-import { UsageMap } from "./usage-map";
+import { TokenUsagePanel } from "./token-usage-panel";
 import { markNotificationRead, revokeTokenFromNotification } from "../notification-actions";
-import { getTokenUsage } from "../token-actions";
 import { NotificationRow } from "../_lib/notifications";
-import { TokenUsageRow } from "../_lib/token-usage";
 
 interface NotificationDrawerProps {
   notification: NotificationRow | null;
@@ -36,12 +34,8 @@ function formatElapsed(ms: number) {
 }
 
 export function NotificationDrawer({ notification: n, dismissed, onClose }: NotificationDrawerProps) {
-  const [usage, setUsage] = useState<TokenUsageRow[]>([]);
-  const [usageHasMore, setUsageHasMore] = useState(false);
-  const [usageLoading, setUsageLoading] = useState(false);
   const [confirmingRevoke, setConfirmingRevoke] = useState(false);
   const [dismissing, setDismissing] = useState(false);
-  const [expandedIps, setExpandedIps] = useState<Set<string>>(new Set());
 
   // Keep showing the last notification's content while the drawer slides shut, instead of the
   // content disappearing the instant the parent clears the selection.
@@ -51,48 +45,13 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
   }
 
   // Reset local state during render (not in an effect) whenever a different notification opens,
-  // so stale usage rows or a leftover confirm dialog don't carry over between drawers. Only
-  // fires when opening a (new) notification, not when closing, so the content above keeps
-  // its usage rows visible for the duration of the close animation.
+  // so a leftover confirm dialog doesn't carry over between drawers. Only fires when opening a
+  // (new) notification, not when closing, so the content above keeps showing during the close
+  // animation.
   const [loadedForId, setLoadedForId] = useState<string | null>(null);
   if (n && n.id !== loadedForId) {
     setLoadedForId(n.id);
     setConfirmingRevoke(false);
-    setUsage([]);
-    setUsageHasMore(false);
-    setUsageLoading(n.tokenId != null);
-    setExpandedIps(new Set());
-  }
-
-  // Fetch usage history whenever the drawer is showing a token it hasn't loaded usage for yet.
-  // The loading flag itself is set above (during render, when the id changes) so this effect's
-  // body only ever calls setState from within the fetch's own callback.
-  useEffect(() => {
-    if (!n?.tokenId) return;
-    let ignore = false;
-    getTokenUsage(n.tokenId, null).then(({ rows, hasMore }) => {
-      if (ignore) return;
-      setUsage(rows);
-      setUsageHasMore(hasMore);
-      setUsageLoading(false);
-    });
-    return () => {
-      ignore = true;
-    };
-  }, [n?.id, n?.tokenId]);
-
-  async function loadMoreUsage() {
-    if (!displayed?.tokenId) return;
-    const last = usage[usage.length - 1];
-    if (!last) return;
-    setUsageLoading(true);
-    try {
-      const { rows, hasMore } = await getTokenUsage(displayed.tokenId, last.createdAt);
-      setUsage((prev) => [...prev, ...rows]);
-      setUsageHasMore(hasMore);
-    } finally {
-      setUsageLoading(false);
-    }
   }
 
   async function handleDismiss() {
@@ -111,15 +70,6 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
     await revokeTokenFromNotification(displayed.id, displayed.tokenId);
     setConfirmingRevoke(false);
     onClose();
-  }
-
-  function toggleExpanded(ip: string) {
-    setExpandedIps((prev) => {
-      const next = new Set(prev);
-      if (next.has(ip)) next.delete(ip);
-      else next.add(ip);
-      return next;
-    });
   }
 
   const title = displayed ? (displayed.type === "multi_ip" ? "Code used from a new location" : displayed.message) : "";
@@ -148,37 +98,6 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
           .filter(Boolean)
           .join(", ")
       : null;
-
-  const mapPoints = usage
-    .filter((u): u is typeof u & { lat: number; lng: number } => u.lat != null && u.lng != null)
-    .map((u) => ({
-      id: u.id,
-      lat: u.lat,
-      lng: u.lng,
-      label: `${u.createdAt.toLocaleString()} — ${[u.city, u.region, u.country].filter(Boolean).join(", ") || "Unknown location"}`,
-      highlighted: displayed?.newIp != null && u.ip === displayed.newIp,
-    }));
-
-  const ipGroups: { ip: string; count: number; allSuccess: boolean; latest: Date; earliest: Date; entries: TokenUsageRow[] }[] =
-    [];
-  const groupIndex = new Map<string, number>();
-  for (const u of usage) {
-    const key = u.ip ?? "—";
-    const idx = groupIndex.get(key);
-    if (idx === undefined) {
-      groupIndex.set(key, ipGroups.length);
-      ipGroups.push({ ip: key, count: 1, allSuccess: u.success, latest: u.createdAt, earliest: u.createdAt, entries: [u] });
-    } else {
-      const g = ipGroups[idx];
-      g.count += 1;
-      g.allSuccess = g.allSuccess && u.success;
-      g.earliest = u.createdAt;
-      g.entries.push(u);
-    }
-  }
-
-  const allSuccess = usage.every((u) => u.success);
-  const blockedCount = usage.filter((u) => !u.success).length;
 
   return (
     <>
@@ -238,115 +157,7 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
 
             {displayed.tokenId && (
               <div className={displayed.type === "multi_ip" ? "mt-5" : ""}>
-                {mapPoints.length > 0 && (
-                  <div className="mb-4">
-                    <UsageMap points={mapPoints} />
-                  </div>
-                )}
-
-                <div className="flex items-baseline justify-between">
-                  <h3 className="text-sm font-semibold text-foreground">Usage by IP address</h3>
-                  {usage.length > 0 && (
-                    <p className="text-xs text-muted">
-                      Last {usage.length} {usage.length === 1 ? "use" : "uses"}
-                      {" · "}
-                      {allSuccess ? "all successful" : `${blockedCount} blocked`}
-                    </p>
-                  )}
-                </div>
-
-                {usageLoading && usage.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted">Loading…</p>
-                ) : usage.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted">No recorded usage yet.</p>
-                ) : (
-                  <div className="mt-2 divide-y divide-line rounded-lg border border-line">
-                    {ipGroups.map((g) => {
-                      const isNew = displayed.newIp != null && g.ip === displayed.newIp;
-
-                      if (g.count === 1) {
-                        const e = g.entries[0];
-                        return (
-                          <div
-                            key={g.ip}
-                            className={`flex items-center justify-between gap-3 px-4 py-3 ${isNew ? "bg-primary/10" : ""}`}
-                          >
-                            <div>
-                              <p className="font-mono text-sm text-foreground">{g.ip}</p>
-                              <p className="text-xs text-muted">{formatTime(g.latest)}</p>
-                            </div>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                e.success ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
-                              }`}
-                            >
-                              {e.success ? "Success" : "Blocked"}
-                            </span>
-                          </div>
-                        );
-                      }
-
-                      const expanded = expandedIps.has(g.ip);
-                      return (
-                        <div key={g.ip}>
-                          <button
-                            type="button"
-                            onClick={() => toggleExpanded(g.ip)}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left hover:bg-soft ${
-                              isNew ? "bg-primary/10" : ""
-                            }`}
-                          >
-                            <div>
-                              <p className="flex items-center gap-2">
-                                <span className="font-mono text-sm text-foreground">{g.ip}</span>
-                              </p>
-                              <p className="text-xs text-muted">{`${formatTime(g.earliest)} – ${formatTime(g.latest)}`}</p>
-                            </div>
-                            <div className="flex items-center gap-2 text-sm text-foreground">
-                              <span>{g.count} uses</span>
-                              <span className="text-muted">{expanded ? "−" : "+"}</span>
-                            </div>
-                          </button>
-                          <div
-                            className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                              expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                            }`}
-                          >
-                            <div className="overflow-hidden">
-                              <div className="space-y-1.5 bg-soft px-4 py-3 text-xs">
-                                {g.entries.map((e) => (
-                                  <div key={e.id} className="flex items-center justify-between gap-3">
-                                    <span className="text-muted">{e.createdAt.toLocaleString()}</span>
-                                    <span
-                                      className={`rounded-full px-2 py-0.5 font-medium ${
-                                        e.success ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
-                                      }`}
-                                    >
-                                      {e.success ? "Success" : "Blocked"}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {usageHasMore && (
-                  <div className="mt-3 text-center">
-                    <button
-                      type="button"
-                      onClick={loadMoreUsage}
-                      disabled={usageLoading}
-                      className="cursor-pointer text-sm font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {usageLoading ? "Loading…" : "Load older activity"}
-                    </button>
-                  </div>
-                )}
+                <TokenUsagePanel tokenId={displayed.tokenId} highlightIp={displayed.newIp} />
               </div>
             )}
           </div>

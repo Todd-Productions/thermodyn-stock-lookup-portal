@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { CopyableCode } from "./copyable-code";
 import { ConfirmDialog } from "./confirm-dialog";
+import { TokenDrawer } from "./token-drawer";
 import { reinstateToken, revokeToken } from "../token-actions";
 
 export interface AccessCodeRow {
@@ -28,6 +29,7 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
   const [confirmTarget, setConfirmTarget] = useState<{ action: "revoke" | "reinstate"; row: AccessCodeRow } | null>(
     null
   );
+  const [selected, setSelected] = useState<AccessCodeRow | null>(null);
 
   const counts = useMemo(() => {
     let active = 0;
@@ -102,9 +104,13 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
               const multipleIps = row.distinctIps > 1;
 
               return (
-                <tr key={row.id}>
+                <tr
+                  key={row.id}
+                  onClick={() => setSelected(row)}
+                  className="cursor-pointer hover:bg-soft"
+                >
                   <td className="border-b border-line px-4 py-3 font-medium text-foreground">{row.name}</td>
-                  <td className="border-b border-line px-4 py-3">
+                  <td className="border-b border-line px-4 py-3" onClick={(e) => e.stopPropagation()}>
                     <CopyableCode code={row.code} />
                   </td>
                   <td className="border-b border-line px-4 py-3">
@@ -130,7 +136,7 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
                   <td className="border-b border-line px-4 py-3 text-muted">
                     {row.lastUsedAt ? row.lastUsedAt.toLocaleString() : "Never"}
                   </td>
-                  <td className="border-b border-line px-4 py-3 text-right">
+                  <td className="border-b border-line px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                     {row.revokedAt ? (
                       <button
                         type="button"
@@ -179,6 +185,8 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
           setConfirmTarget(null);
         }}
       />
+
+      <TokenDrawer token={selected} now={now} onClose={() => setSelected(null)} />
     </section>
   );
 }
