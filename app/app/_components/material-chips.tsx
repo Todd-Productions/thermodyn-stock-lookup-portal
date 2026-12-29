@@ -9,7 +9,7 @@ interface MaterialChipsProps {
 
 export function MaterialChips({ materials, active, onSelect, totalCount }: MaterialChipsProps) {
   return (
-    <div role="group" aria-label="Material" className="mb-3 flex flex-wrap gap-2">
+    <div role="group" aria-label="Material" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
       <button
         type="button"
         aria-pressed={active === ""}

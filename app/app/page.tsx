@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { AccessGate } from "./_components/access-gate";
+import { FilterSheet } from "./_components/filter-sheet";
+import { FilterSidebar } from "./_components/filter-sidebar";
 import { MaterialChips } from "./_components/material-chips";
 import { SiteHeader } from "./_components/site-header";
-import { StockFilters } from "./_components/stock-filters";
 import { StockFooter } from "./_components/stock-footer";
 import { StockTable } from "./_components/stock-table";
 import { useAccessContext } from "./_lib/access-context";
@@ -29,6 +30,7 @@ function StockPage() {
   const [durometer, setDurometer] = useState("");
   const [location, setLocation] = useState<Location>("");
   const [inStockOnly, setInStockOnly] = useState(true);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   function availability(item: StockItem) {
     if (location === "tx") return item.texas;
@@ -93,6 +95,18 @@ function StockPage() {
     dateStyle: "medium",
   });
 
+  const activeFilterCount =
+    Number(location !== "") + Number(thickness !== "") + Number(width !== "") +
+    Number(durometer !== "") + Number(inStockOnly);
+
+  function clearFilters() {
+    setLocation("");
+    setThickness("");
+    setWidth("");
+    setDurometer("");
+    setInStockOnly(true);
+  }
+
   return (
     <div>
       <SiteHeader
@@ -105,39 +119,106 @@ function StockPage() {
         switchPageLabel="Admin Dashboard"
       />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
-        <p className="mb-4 text-sm text-muted">
-          Stock as of <b className="text-foreground">{asOfFormatted}</b>
-          {SHOP.phone && ` · ${SHOP.phone}`}
-        </p>
-        <MaterialChips
-          materials={materialsWithCounts}
-          active={material}
-          onSelect={setMaterial}
-          totalCount={pool.length}
-        />
-        <StockFilters
-          search={search}
-          onSearchChange={setSearch}
-          thickness={thickness}
-          onThicknessChange={setThickness}
-          thicknessOptions={thicknessOptions}
-          width={width}
-          onWidthChange={setWidth}
-          widthOptions={widthOptions}
-          durometer={durometer}
-          onDurometerChange={setDurometer}
-          durometerOptions={durometerOptions}
-          location={location}
-          onLocationChange={setLocation}
-          inStockOnly={inStockOnly}
-          onInStockOnlyChange={setInStockOnly}
-        />
-        <p className="mb-1.5 text-sm text-muted">
-          {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
-        </p>
-        <StockTable items={filteredItems} />
+        <div className="md:flex md:items-start md:gap-8">
+          <FilterSidebar
+            search={search}
+            onSearchChange={setSearch}
+            materials={materialsWithCounts}
+            material={material}
+            onMaterialChange={setMaterial}
+            totalCount={pool.length}
+            location={location}
+            onLocationChange={setLocation}
+            thickness={thickness}
+            onThicknessChange={setThickness}
+            thicknessOptions={thicknessOptions}
+            width={width}
+            onWidthChange={setWidth}
+            widthOptions={widthOptions}
+            durometer={durometer}
+            onDurometerChange={setDurometer}
+            durometerOptions={durometerOptions}
+            inStockOnly={inStockOnly}
+            onInStockOnlyChange={setInStockOnly}
+            onClear={clearFilters}
+          />
+
+          <div className="min-w-0 md:flex-1">
+            <div className="mb-4 flex gap-2.5 md:hidden">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search size, item…"
+                aria-label="Search stock"
+                className="min-h-11 flex-1 rounded-lg border border-line bg-background px-3 text-base text-foreground"
+              />
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(true)}
+                className="relative flex min-h-11 flex-none cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-3.5 text-sm font-medium text-background"
+              >
+                <FilterIcon className="h-4 w-4" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="mb-6 md:hidden">
+              <MaterialChips
+                materials={materialsWithCounts}
+                active={material}
+                onSelect={setMaterial}
+                totalCount={pool.length}
+              />
+            </div>
+
+            <div className="mb-1.5 flex items-center justify-between gap-3 text-sm text-muted">
+              <p>
+                {filteredItems.length.toLocaleString()} item{filteredItems.length === 1 ? "" : "s"}
+              </p>
+              <p>
+                Stock as of <b className="text-foreground">{asOfFormatted}</b>
+                {SHOP.phone && ` · ${SHOP.phone}`}
+              </p>
+            </div>
+            <StockTable items={filteredItems} />
+          </div>
+        </div>
       </main>
       <StockFooter />
+
+      <FilterSheet
+        open={filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        resultCount={filteredItems.length}
+        location={location}
+        onLocationChange={setLocation}
+        thickness={thickness}
+        onThicknessChange={setThickness}
+        thicknessOptions={thicknessOptions}
+        width={width}
+        onWidthChange={setWidth}
+        widthOptions={widthOptions}
+        durometer={durometer}
+        onDurometerChange={setDurometer}
+        durometerOptions={durometerOptions}
+        inStockOnly={inStockOnly}
+        onInStockOnlyChange={setInStockOnly}
+        onClear={clearFilters}
+      />
     </div>
+  );
+}
+
+function FilterIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className={className}>
+      <path d="M4 5h16M7 12h10M10 19h4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

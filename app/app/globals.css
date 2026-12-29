@@ -87,6 +87,19 @@ body {
   animation: toast-in 0.2s ease-out;
 }
 
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 0.2s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-ping,
   .dot-cycle {
@@ -94,7 +107,8 @@ body {
     opacity: 0.8;
   }
 
-  .toast-in {
+  .toast-in,
+  .sheet-in {
     animation: none !important;
   }
 }
