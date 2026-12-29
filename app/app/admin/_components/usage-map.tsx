@@ -9,17 +9,28 @@ export interface MapPoint {
   lat: number;
   lng: number;
   label: string;
+  color?: string;
   highlighted?: boolean;
   ip?: string;
 }
 
-function setMarkerHovered(marker: Marker, hovered: boolean) {
+// The flagged "new location" pin gets a permanent amber glow (on top of its own IP color)
+// so it's still easy to spot; hovering a marker always wins visually over that glow.
+function applyMarkerEmphasis(marker: Marker, { hovered, highlighted }: { hovered: boolean; highlighted: boolean }) {
   const svg = marker.getElement().querySelector("svg");
   if (!svg) return;
   svg.style.transition = "transform 120ms ease-out, filter 120ms ease-out";
   svg.style.transformOrigin = "bottom center";
-  svg.style.transform = hovered ? "scale(1.25)" : "";
-  svg.style.filter = hovered ? "drop-shadow(0 3px 6px rgba(0,0,0,0.5))" : "";
+  if (hovered) {
+    svg.style.transform = "scale(1.25)";
+    svg.style.filter = "drop-shadow(0 3px 6px rgba(0,0,0,0.5))";
+  } else if (highlighted) {
+    svg.style.transform = "scale(1.1)";
+    svg.style.filter = "drop-shadow(0 0 5px rgba(217,119,6,0.9))";
+  } else {
+    svg.style.transform = "";
+    svg.style.filter = "";
+  }
 }
 
 // Free, no-API-key vector tiles — see https://openfreemap.org
@@ -87,11 +98,11 @@ export function UsageMap({ points, hoveredIp = null }: { points: MapPoint[]; hov
       const newPopups: Popup[] = [];
       points.forEach((p) => {
         const popup = new gl.Popup({ offset: 16, closeButton: false, closeOnClick: false }).setText(p.label);
-        const marker = new gl.Marker({ color: p.highlighted ? "#d97706" : "#0f4c8c" }).setLngLat([p.lng, p.lat]).addTo(map);
+        const marker = new gl.Marker({ color: p.color ?? "#0f4c8c" }).setLngLat([p.lng, p.lat]).addTo(map);
         const el = marker.getElement();
         el.addEventListener("mouseenter", () => popup.setLngLat([p.lng, p.lat]).addTo(map));
         el.addEventListener("mouseleave", () => popup.remove());
-        setMarkerHovered(marker, p.ip != null && p.ip === hoveredIpRef.current);
+        applyMarkerEmphasis(marker, { hovered: p.ip != null && p.ip === hoveredIpRef.current, highlighted: !!p.highlighted });
         newMarkers.push(marker);
         newPopups.push(popup);
       });
@@ -118,7 +129,7 @@ export function UsageMap({ points, hoveredIp = null }: { points: MapPoint[]; hov
     hoveredIpRef.current = hoveredIp;
     markersRef.current.forEach((marker, i) => {
       const point = pointsRef.current[i];
-      setMarkerHovered(marker, hoveredIp != null && point?.ip === hoveredIp);
+      applyMarkerEmphasis(marker, { hovered: hoveredIp != null && point?.ip === hoveredIp, highlighted: !!point?.highlighted });
     });
   }, [hoveredIp]);
 

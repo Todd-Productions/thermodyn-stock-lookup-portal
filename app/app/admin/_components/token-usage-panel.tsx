@@ -9,6 +9,19 @@ function formatTime(d: Date) {
   return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
+// Validated categorical palette (see the dataviz skill's references/palette.md) — fixed order,
+// cycled only in the unlikely case a token has more than eight distinct IPs on screen at once.
+const IP_COLORS = [
+  "#257de0", // blue
+  "#f47230", // orange
+  "#00b894", // aqua
+  "#f2a600", // yellow
+  "#ee7fac", // magenta
+  "#008a17", // green
+  "#6a4ce2", // violet
+  "#ec4647", // red
+];
+
 export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: string; highlightIp?: string | null }) {
   const [usage, setUsage] = useState<TokenUsageRow[]>([]);
   const [usageHasMore, setUsageHasMore] = useState(false);
@@ -62,17 +75,6 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
     });
   }
 
-  const mapPoints = usage
-    .filter((u): u is typeof u & { lat: number; lng: number } => u.lat != null && u.lng != null)
-    .map((u) => ({
-      id: u.id,
-      lat: u.lat,
-      lng: u.lng,
-      label: `${u.createdAt.toLocaleString()} — ${[u.city, u.region, u.country].filter(Boolean).join(", ") || "Unknown location"}`,
-      highlighted: highlightIp != null && u.ip === highlightIp,
-      ip: u.ip ?? "—",
-    }));
-
   const ipGroups: { ip: string; count: number; latest: Date; earliest: Date; entries: TokenUsageRow[] }[] = [];
   const groupIndex = new Map<string, number>();
   for (const u of usage) {
@@ -88,6 +90,20 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
       g.entries.push(u);
     }
   }
+
+  const ipColor = new Map(ipGroups.map((g, i) => [g.ip, IP_COLORS[i % IP_COLORS.length]]));
+
+  const mapPoints = usage
+    .filter((u): u is typeof u & { lat: number; lng: number } => u.lat != null && u.lng != null)
+    .map((u) => ({
+      id: u.id,
+      lat: u.lat,
+      lng: u.lng,
+      label: `${u.createdAt.toLocaleString()} — ${[u.city, u.region, u.country].filter(Boolean).join(", ") || "Unknown location"}`,
+      color: ipColor.get(u.ip ?? "—"),
+      highlighted: highlightIp != null && u.ip === highlightIp,
+      ip: u.ip ?? "—",
+    }));
 
   const allSuccess = usage.every((u) => u.success);
   const blockedCount = usage.filter((u) => !u.success).length;
@@ -130,7 +146,14 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
                   className={`flex items-center justify-between gap-3 px-4 py-3 ${isNew ? "bg-primary/10" : ""}`}
                 >
                   <div>
-                    <p className="font-mono text-sm text-foreground">{g.ip}</p>
+                    <p className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: ipColor.get(g.ip) }}
+                      />
+                      <span className="font-mono text-sm text-foreground">{g.ip}</span>
+                    </p>
                     <p className="text-xs text-muted">{formatTime(g.latest)}</p>
                   </div>
                   <span
@@ -158,6 +181,11 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
                 >
                   <div>
                     <p className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: ipColor.get(g.ip) }}
+                      />
                       <span className="font-mono text-sm text-foreground">{g.ip}</span>
                     </p>
                     <p className="text-xs text-muted">{`${formatTime(g.earliest)} – ${formatTime(g.latest)}`}</p>
