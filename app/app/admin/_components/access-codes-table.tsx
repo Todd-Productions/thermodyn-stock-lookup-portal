@@ -97,10 +97,10 @@ export function AccessCodesTable({ rows, now }: { rows: AccessCodeRow[]; now: nu
               const status = statusOf(row, now);
               const statusClass =
                 status === "Active"
-                  ? "bg-success/15 text-success"
+                  ? "bg-success text-primary-foreground"
                   : status === "Revoked"
-                    ? "bg-soft text-muted"
-                    : "bg-warning/15 text-warning";
+                    ? "bg-danger text-primary-foreground"
+                    : "bg-amber-500 text-white";
               const multipleIps = row.distinctIps > 1;
 
               return (

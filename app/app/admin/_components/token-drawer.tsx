@@ -48,18 +48,17 @@ export function TokenDrawer({ token: t, now, onClose }: TokenDrawerProps) {
   const status = displayed ? statusOf(displayed, now) : null;
   const statusClass =
     status === "Active"
-      ? "bg-success/15 text-success"
+      ? "bg-success text-primary-foreground"
       : status === "Revoked"
-        ? "bg-soft text-muted"
-        : "bg-warning/15 text-warning";
+        ? "bg-danger text-primary-foreground"
+        : "bg-amber-500 text-white";
 
   const subtitle = displayed && (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
       <span className="font-mono">{displayed.code}</span>
       {" · "}
-      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClass}`}>{status}</span>
-      {" · "}
       Expires {displayed.expiresAt ? displayed.expiresAt.toLocaleDateString() : "never"}
+      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${statusClass}`}>{status}</span>
     </p>
   );
 

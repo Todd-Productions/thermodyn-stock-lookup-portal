@@ -75,7 +75,7 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
   const title = displayed ? (displayed.type === "multi_ip" ? "Code used from a new location" : displayed.message) : "";
 
   const subtitle = displayed && (
-    <p className="text-sm text-muted">
+    <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
       {displayed.tokenName && (
         <>
           <span className="font-medium text-foreground">{displayed.tokenName}</span>
@@ -85,6 +85,11 @@ export function NotificationDrawer({ notification: n, dismissed, onClose }: Noti
         </>
       )}
       {formatDateTime(displayed.createdAt)}
+      {displayed.tokenRevokedAt && (
+        <span className="inline-flex rounded-full bg-danger px-2.5 py-1 text-xs font-medium text-primary-foreground">
+          Revoked
+        </span>
+      )}
     </p>
   );
 
