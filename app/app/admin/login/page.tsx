@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -28,8 +29,13 @@ export default function AdminLoginPage() {
 
   return (
     <AuthSplitLayout>
-      <h1 className="text-center font-serif text-2xl font-semibold">Welcome to Thermodyn Admin</h1>
-      <p className="mt-1.5 text-center text-sm text-muted">Thermodyn Corporation stock portal</p>
+      <Image
+        src="/Thermodyn_logo_Blue_main.png"
+        alt="Thermodyn Corporation"
+        width={269}
+        height={68}
+        className="mx-auto h-auto w-56"
+      />
       <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
         <label className="block text-sm text-muted">
           Email

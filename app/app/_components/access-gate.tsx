@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { checkAdminSession, signOutAdmin } from "@/app/admin/actions";
@@ -81,10 +82,13 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   if (status === "locked") {
     return (
       <AuthSplitLayout>
-        <h1 className="text-center font-serif text-2xl font-semibold">Welcome to Thermodyn Corporation</h1>
-        <p className="mt-1.5 text-center text-sm text-muted">
-          Enter the code you were given to see current stock.
-        </p>
+        <Image
+          src="/Thermodyn_logo_Blue_main.png"
+          alt="Thermodyn Corporation"
+          width={269}
+          height={68}
+          className="mx-auto h-auto w-56"
+        />
         <form onSubmit={handleSubmit} className="mt-6 grid gap-3">
           <input
             value={code}
