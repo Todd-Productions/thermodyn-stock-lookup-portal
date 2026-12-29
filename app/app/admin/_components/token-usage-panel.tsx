@@ -14,6 +14,7 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
   const [usageHasMore, setUsageHasMore] = useState(false);
   const [usageLoading, setUsageLoading] = useState(true);
   const [expandedIps, setExpandedIps] = useState<Set<string>>(new Set());
+  const [hoveredIp, setHoveredIp] = useState<string | null>(null);
 
   // Reset local state during render (not in an effect) whenever a different token's panel opens,
   // so stale usage rows from a previous token don't briefly flash before the fetch resolves.
@@ -69,6 +70,7 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
       lng: u.lng,
       label: `${u.createdAt.toLocaleString()} — ${[u.city, u.region, u.country].filter(Boolean).join(", ") || "Unknown location"}`,
       highlighted: highlightIp != null && u.ip === highlightIp,
+      ip: u.ip ?? "—",
     }));
 
   const ipGroups: { ip: string; count: number; latest: Date; earliest: Date; entries: TokenUsageRow[] }[] = [];
@@ -94,7 +96,7 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
     <div>
       {mapPoints.length > 0 && (
         <div className="mb-4">
-          <UsageMap points={mapPoints} />
+          <UsageMap points={mapPoints} hoveredIp={hoveredIp} />
         </div>
       )}
 
@@ -123,6 +125,8 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
               return (
                 <div
                   key={g.ip}
+                  onMouseEnter={() => setHoveredIp(g.ip)}
+                  onMouseLeave={() => setHoveredIp(null)}
                   className={`flex items-center justify-between gap-3 px-4 py-3 ${isNew ? "bg-primary/10" : ""}`}
                 >
                   <div>
@@ -146,6 +150,8 @@ export function TokenUsagePanel({ tokenId, highlightIp = null }: { tokenId: stri
                 <button
                   type="button"
                   onClick={() => toggleExpanded(g.ip)}
+                  onMouseEnter={() => setHoveredIp(g.ip)}
+                  onMouseLeave={() => setHoveredIp(null)}
                   className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left hover:bg-soft ${
                     isNew ? "bg-primary/10" : ""
                   }`}

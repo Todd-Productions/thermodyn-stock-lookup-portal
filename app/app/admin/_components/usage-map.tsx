@@ -10,6 +10,16 @@ export interface MapPoint {
   lng: number;
   label: string;
   highlighted?: boolean;
+  ip?: string;
+}
+
+function setMarkerHovered(marker: Marker, hovered: boolean) {
+  const svg = marker.getElement().querySelector("svg");
+  if (!svg) return;
+  svg.style.transition = "transform 120ms ease-out, filter 120ms ease-out";
+  svg.style.transformOrigin = "bottom center";
+  svg.style.transform = hovered ? "scale(1.25)" : "";
+  svg.style.filter = hovered ? "drop-shadow(0 3px 6px rgba(0,0,0,0.5))" : "";
 }
 
 // Free, no-API-key vector tiles — see https://openfreemap.org
@@ -25,12 +35,14 @@ const MAPLIBRE_CDN_URL = "https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.1/dist/m
 
 type MapLibreModule = typeof import("maplibre-gl");
 
-export function UsageMap({ points }: { points: MapPoint[] }) {
+export function UsageMap({ points, hoveredIp = null }: { points: MapPoint[]; hoveredIp?: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<{ map: MapLibreMap; gl: MapLibreModule } | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const popupsRef = useRef<Popup[]>([]);
+  const pointsRef = useRef<MapPoint[]>([]);
   const readyRef = useRef<Promise<void> | null>(null);
+  const hoveredIpRef = useRef<string | null>(hoveredIp);
 
   // Load the library + create the map once.
   useEffect(() => {
@@ -79,11 +91,13 @@ export function UsageMap({ points }: { points: MapPoint[] }) {
         const el = marker.getElement();
         el.addEventListener("mouseenter", () => popup.setLngLat([p.lng, p.lat]).addTo(map));
         el.addEventListener("mouseleave", () => popup.remove());
+        setMarkerHovered(marker, p.ip != null && p.ip === hoveredIpRef.current);
         newMarkers.push(marker);
         newPopups.push(popup);
       });
       markersRef.current = newMarkers;
       popupsRef.current = newPopups;
+      pointsRef.current = points;
 
       if (points.length > 1) {
         const bounds = new gl.LngLatBounds();
@@ -97,6 +111,16 @@ export function UsageMap({ points }: { points: MapPoint[] }) {
       cancelled = true;
     };
   }, [points]);
+
+  // Highlight whichever marker(s) match the IP currently hovered in the usage list, without
+  // rebuilding the markers themselves.
+  useEffect(() => {
+    hoveredIpRef.current = hoveredIp;
+    markersRef.current.forEach((marker, i) => {
+      const point = pointsRef.current[i];
+      setMarkerHovered(marker, hoveredIp != null && point?.ip === hoveredIp);
+    });
+  }, [hoveredIp]);
 
   return <div ref={containerRef} className="h-64 w-full overflow-hidden rounded-lg" />;
 }
