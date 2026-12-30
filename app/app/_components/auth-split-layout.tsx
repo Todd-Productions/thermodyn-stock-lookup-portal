@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { ReactNode } from "react";
 
 export function AuthSplitLayout({ children }: { children: ReactNode }) {
@@ -9,14 +8,6 @@ export function AuthSplitLayout({ children }: { children: ReactNode }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- plain <img> for the local SVG; no next/image optimization needed for a vector asset, and its CSS keyframes need to keep running */}
           <img src="/wave-map.svg" alt="" className="h-full w-full object-cover object-left" />
         </div>
-
-        <Image
-          src="/Thermodyn_logo_White_main.png"
-          alt="Thermodyn Corporation"
-          width={269}
-          height={68}
-          className="relative h-auto w-36 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.9))_drop-shadow(0_3px_10px_rgba(0,0,0,0.75))] md:w-64"
-        />
       </div>
 
       <div className="flex items-center justify-center px-4 py-8 md:py-12">
